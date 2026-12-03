@@ -1,4 +1,5 @@
 import { importNotice } from './memory.mjs';
+import { campusEvent, campusPublisher } from './campus-demo.mjs';
 
 export const asOf = '2026-12-02';
 
@@ -7,6 +8,7 @@ export const events = [
   { id: 'design-review', name: 'Design Review', aliases: ['studio review'] },
   { id: 'robotics-workshop', name: 'Robotics Workshop', aliases: ['robotics session'] },
   { id: 'career-briefing', name: 'Career Briefing', aliases: ['career talk'] },
+  campusEvent,
 ];
 
 export const publishers = [
@@ -14,6 +16,7 @@ export const publishers = [
   { id: 'department', name: 'Engineering Department', tier: 3, label: 'Official' },
   { id: 'coordinator', name: 'Course Coordinator', tier: 2, label: 'Staff' },
   { id: 'student', name: 'Student Group Chat', tier: 1, label: 'Unverified' },
+  campusPublisher,
 ];
 
 const seeds = [
@@ -34,6 +37,8 @@ export function initialNotices() {
 }
 
 export const examples = [
+  { label: 'Real notice revision', question: `What date is ${campusEvent.name}?`, date: '2025-03-19', detail: 'The University of Allahabad reschedules an exam' },
+  { label: 'Original exam date', question: `What date was ${campusEvent.name}?`, date: '2025-03-17', detail: 'The answer before the revised notice' },
   { label: 'Stale timetable', question: 'When does Systems Lab start now?', date: asOf, detail: 'A newer official revision and an old reupload' },
   { label: 'Historical answer', question: 'When did Systems Lab start?', date: '2026-11-27', detail: 'The answer before the revision became effective' },
   { label: 'Group exception', question: 'When does Systems Lab start for Group B?', date: asOf, detail: 'A separate schedule for a specific audience' },

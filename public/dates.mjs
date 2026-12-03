@@ -8,6 +8,11 @@ const ambiguousDate = /\b(?:mon(?:day)?|tue(?:sday)?|wed(?:nesday)?|thu(?:rsday)
 const malformedNumericDate = /\b\d{1,4}[-/.]\d{1,2}(?:[-/.]\d{1,4})?\b/;
 const dayOffset = { yesterday: -1, today: 0, tomorrow: 1 };
 const dateHint = 'Use one date with a year (such as 4 Dec 2026 or 2026-12-04), or use today, tomorrow, or yesterday.';
+const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+export function formatDate(date) {
+  return dateFormat.format(new Date(date));
+}
 
 export function isDate(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;

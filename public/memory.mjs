@@ -2,7 +2,7 @@ import { classifyIntent, explainValue, extractClaim, identifyEvent, lexicalRanki
 import { isDate, resolveQuestionDate } from './dates.mjs';
 export { isDate } from './dates.mjs';
 
-export const KIND_LABELS = { time: 'Start time', venue: 'Venue', status: 'Status' };
+export const KIND_LABELS = { time: 'Start time', date: 'Scheduled date', venue: 'Venue', status: 'Status' };
 export const SCOPE_LABELS = { all: 'Whole campus', a: 'Group A', b: 'Group B' };
 
 export function importNotice(raw, events, publishers, index) {
@@ -10,16 +10,26 @@ export function importNotice(raw, events, publishers, index) {
   const publisher = publishers.find(({ id }) => id === raw.publisher);
   const title = String(raw.title ?? '').trim();
   const body = String(raw.body ?? '').trim();
+  const sourceExcerpt = String(raw.sourceExcerpt ?? '').trim();
+  const sourceInput = String(raw.sourceUrl ?? '').trim();
   if (!event || !publisher || !Object.hasOwn(KIND_LABELS, raw.kind) || !Object.hasOwn(SCOPE_LABELS, raw.scope)) {
     throw new Error('Choose an event, publisher, field and audience.');
   }
+  if (event.cohort && raw.scope !== 'all') throw new Error(`Use the audience in the notice for ${event.cohort}.`);
   if (!title || title.length > 90 || !body || body.length > 700) throw new Error('Enter a headline and a notice of up to 700 characters.');
   if (!isDate(raw.issued) || !isDate(raw.effective)) throw new Error('Enter valid publication and effective dates.');
+  const sourceUrl = URL.canParse(sourceInput) ? new URL(sourceInput) : null;
+  if (sourceInput && (!sourceUrl || sourceUrl.protocol !== 'https:' || sourceUrl.username || sourceUrl.password || sourceInput.length > 600)) {
+    throw new Error('Enter a public HTTPS source URL.');
+  }
+  if (sourceExcerpt && (!sourceUrl || sourceExcerpt.length > 300)) throw new Error('Provide a source URL and an excerpt of up to 300 characters.');
   const value = extractClaim(raw.kind, body);
+  if (raw.kind === 'date' && value === null) throw new Error('Include one line in the format “Exam date: YYYY-MM-DD”.');
   if (value === null) throw new Error(`Could not extract one ${KIND_LABELS[raw.kind].toLowerCase()}. Use a single value or an explicit “from … to …” update.`);
   return {
     id: `N${String(index + 1).padStart(3, '0')}`, order: index, event: event.id, publisher: publisher.id,
     kind: raw.kind, scope: raw.scope, title, body, issued: raw.issued, effective: raw.effective, value,
+    ...(sourceUrl && { sourceUrl: sourceUrl.href }), ...(sourceExcerpt && { sourceExcerpt }),
   };
 }
 
@@ -32,16 +42,17 @@ function readQuestion(question, asOf, scope, events) {
   if (!Object.hasOwn(SCOPE_LABELS, audience)) return { error: 'Choose a valid audience.' };
   const event = identifyEvent(question, events);
   if (!event) return { error: 'Name one event or choose an example question.' };
+  if (event.cohort && audience !== 'all') return { error: `The source applies to ${event.cohort}. Set Audience to Whole campus to use the notice’s stated cohort.` };
   const names = [event.name, ...event.aliases].map(normalized).sort((a, b) => b.length - a.length);
   let intentText = ` ${normalized(question)} `;
   for (const name of names) intentText = intentText.replaceAll(` ${name} `, ' ');
   const kind = classifyIntent(intentText);
-  if (!kind) return { error: 'Ask about a start time, a venue or whether the event is going ahead.' };
+  if (!kind) return { error: 'Ask about a date, a start time, a venue or whether the event is going ahead.' };
   return { event, kind, asOf: cutoff.date, scope: audience, dateMode: cutoff.mode, relativeWord: cutoff.relativeWord, reference: asOf };
 }
 
 const byVersion = (a, b) => a.effective.localeCompare(b.effective) || a.issued.localeCompare(b.issued);
-const stableVersionOrder = (a, b) => byVersion(a, b) || a.id.localeCompare(b.id);
+const stableVersionOrder = (a, b) => byVersion(a, b) || a.order - b.order || a.id.localeCompare(b.id);
 
 export function resolveMemory(query, notices, publishers) {
   const byPublisher = new Map(publishers.map((publisher) => [publisher.id, publisher]));

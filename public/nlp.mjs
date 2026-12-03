@@ -1,3 +1,5 @@
+import { formatDate, isDate } from './dates.mjs';
+
 const examples = {
   time: [
     'when does it begin start finish', 'what time is the appointment', 'what is the schedule or slot',
@@ -35,6 +37,7 @@ export const modelFitMs = performance.now() - fitStart;
 
 // Multinomial naive Bayes with Laplace smoothing and equal class priors.
 export function classifyIntent(query) {
+  if (/\b(?:(?:what|which)\s+(?:(?:s|is)\s+)?(?:the\s+)?(?:calendar\s+)?(?:date|day)|(?:exam|scheduled|event)\s+date)\b/i.test(query)) return 'date';
   const terms = unique(tokens(query)).filter((word) => vocabulary.has(word));
   if (!terms.length) return null;
   const ranked = classes.map(({ label, counts, size }) => ({
@@ -65,6 +68,7 @@ export function identifyEvent(query, events) {
 }
 
 export function explainValue(kind, value) {
+  if (kind === 'date') return formatDate(value);
   if (kind === 'time') {
     const [hour, minute] = value.split(':').map(Number);
     return `${hour % 12 || 12}:${String(minute).padStart(2, '0')} ${hour < 12 ? 'AM' : 'PM'}`;
@@ -97,6 +101,10 @@ function extractVenue(body) {
 }
 
 export function extractClaim(kind, body) {
+  if (kind === 'date') {
+    const dates = [...body.matchAll(/^[\t ]*(?:exam|scheduled|event) date:[\t ]*(\d{4}-\d{2}-\d{2})[\t ]*$/gim)];
+    return dates.length === 1 && isDate(dates[0][1]) ? dates[0][1] : null;
+  }
   if (kind === 'time') return extractTime(body);
   if (kind === 'venue') return extractVenue(body);
   if (/\b(?:not|never)\s+(?:cancell?ed|postponed)\b/i.test(body)) return null;

@@ -1,6 +1,6 @@
 # MemoryMesh
 
-MemoryMesh answers campus schedule, venue, and status questions using dated notices. Every answer can be traced to its source. A late upload of an old notice cannot overwrite the schedule, a group can have its own timetable, and equal-authority disagreements stay visible until a correction resolves them.
+MemoryMesh answers questions about scheduled dates, start times, venues, and event status. Every answer can be traced to its source. A late upload of an old notice cannot overwrite the schedule, a group can have its own timetable, and equal-authority disagreements stay visible until a correction resolves them.
 
 ## Run it
 
@@ -10,9 +10,17 @@ Requires Node.js 22 or newer. There are no package installs, API keys, or networ
 npm start
 ```
 
-Open `http://127.0.0.1:4173`. The default workspace uses fictional data. Added notices persist in browser storage. To start again with the original examples, use a fresh private browsing session. You can also serve `public/` with any static HTTP host.
+Open `http://127.0.0.1:4173`. The workspace opens on an archived University of Allahabad exam revision and also includes fictional examples. Added notices persist in browser storage. To start again with the original examples, use a fresh private browsing session. You can also serve `public/` with any static HTTP host.
 
-### Live demo
+### Live demo with university notices
+
+1. **Real notice revision** shows **6 May 2025** for B.A. Part III Psychology Paper I as of 19 March. Select the supporting evidence and open the revision PDF using **Open source document**.
+2. **Original exam date** shows **26 March 2025** as of 17 March, before the revision was issued. The Source document links to the original timetable row.
+3. Return to **Real notice revision**, select **Re-import original notice**, then **Import notice**. The original appears as a duplicate and 6 May remains the answer.
+
+The archived dates were transcribed from the [15 February 2025 timetable, PDF page 5](https://www.allduniv.ac.in/upload/file_collection/UG%20Main%20Exam.pdf#page=5) and the [18 March 2025 revision, PDF page 1](https://www.allduniv.ac.in/upload/file_collection/Revised%20UG%20Main%20Exam%20schedule,%202024-25_compressed.pdf#page=1). The demo keeps the exam date separate from the publication date. The seeded notices use publication as the start of validity for the published schedule. The cutoff is the date whose published information the user wants to see.
+
+### Fictional examples
 
 1. The starting **Systems Lab** question returns **4:00 PM**. The top text match returns **6:00 PM** from an unverified chat. Select the old 2:00 PM notice to inspect the supersession and duplicate links.
 2. Select **Historical answer** for **2:00 PM** on 27 November. Select **Group exception** for Group B’s **5:00 PM** slot.
@@ -22,18 +30,21 @@ Open `http://127.0.0.1:4173`. The default workspace uses fictional data. Added n
 
 ## How it works
 
-The NLP layer uses a multinomial Naive Bayes intent classifier fitted on 15 sample phrases, plus event name and alias matching. Notice import takes structured event, publisher, audience, and date metadata and extracts the requested value from the notice text. The engine stores original text and keeps publication and effective dates separate.
+The NLP layer uses a multinomial Naive Bayes intent classifier fitted on 15 sample phrases, a phrase rule for scheduled-date questions, and event name and alias matching. Notice import takes structured event, publisher, audience, and date metadata and extracts the requested value from the notice text. Scheduled-date imports use an `Exam date: YYYY-MM-DD` line. Evidence may also include an HTTPS link and an exact source excerpt.
+
+Questions can use ISO dates, written dates with a year, or `today`, `tomorrow`, and `yesterday` relative to the reference date. The answer shows the cutoff that was applied. MemoryMesh asks for clarification on ambiguous dates or ranges.
 
 At query time, a claim is eligible only after both dates have arrived. Later versions from the same publisher and audience supersede earlier versions. The resolver preserves duplicate links, ranks eligible claims by publisher authority and then audience specificity, and exposes disagreements among equally ranked claims. The evidence panel shows what changed and why a source was selected or set aside.
 
 ## Benchmark
 
 ```sh
+npm test
 npm run benchmark
 npm run benchmark -- --write
 ```
 
-The second command updates the snapshot displayed in the app. The evaluation contains 30 synthetic queries and 22 fictional notices, separate from the demo fixtures. Both baselines use the same query parsing, date constraints, and audience eligibility. **Top text match** ranks notices by weighted lexical overlap. **Latest publication** picks the most recently issued eligible notice. A correct response to an unresolved conflict must surface the conflict.
+The `--write` command updates the snapshot displayed in the app. The evaluation contains 30 synthetic queries and 22 fictional notices, separate from the demo fixtures. Both baselines use the same query parsing, date constraints, and audience eligibility. **Top text match** ranks notices by weighted lexical overlap. **Latest publication** picks the most recently issued eligible notice. A correct response to an unresolved conflict must surface the conflict.
 
 | Method | Correct | Guesses on 4 explicit conflicts |
 | --- | ---: | ---: |
@@ -41,8 +52,8 @@ The second command updates the snapshot displayed in the app. The evaluation con
 | Latest publication | 23/30 | 4/4 |
 | Top text match | 20/30 | 4/4 |
 
-The evaluation checks designed scenarios. It does not establish performance on live notices or unrestricted questions. The prototype supports three kinds of facts, known events and aliases, English notice text, and configured publisher tiers. The confidence labels are qualitative. The prototype does not authenticate a publisher or sync data across browsers. A campus deployment would need verified publisher identities and a shared persistence layer.
+The evaluation checks designed scenarios. The university demo uses manually transcribed evidence. The prototype supports four kinds of facts, known events and aliases, English notice text, and configured publisher tiers. Confidence labels are qualitative. A campus deployment would need verified publisher identities and a shared persistence layer.
 
 ## Development disclosure
 
-Built with JavaScript ES modules, HTML, CSS, and Node.js standard-library APIs. The application uses no external model or dataset. The evaluation data is synthetic. OpenAI Codex assisted with implementation, synthetic fixtures, evaluation, and presentation preparation. The demo uses synthetic narration from Windows Speech Synthesis over a recording of the working prototype.
+Built with JavaScript ES modules, HTML, CSS, and Node.js standard-library APIs. The intent model fits locally on sample phrases. The benchmark data is synthetic. OpenAI Codex assisted with implementation, fixtures, evaluation, and presentation preparation. The original demo recording uses synthetic narration from Windows Speech Synthesis.

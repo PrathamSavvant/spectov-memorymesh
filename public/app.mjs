@@ -1,10 +1,13 @@
 import { asOf, events, examples, initialNotices, publishers } from './fixtures.mjs';
+import { campusEvent, campusNotices, originalCampusNotice } from './campus-demo.mjs';
 import { examine, importNotice, KIND_LABELS, SCOPE_LABELS } from './memory.mjs';
 import { explainValue } from './nlp.mjs';
+import { formatDate as dateLabel } from './dates.mjs';
 
 const $ = (selector) => document.querySelector(selector);
 const activeStorage = 'memorymesh-notices-v1';
-const seedNotices = initialNotices();
+const fictionalNotices = initialNotices();
+const seedNotices = [...fictionalNotices, ...campusNotices()];
 const noticeForm = $('#notice-form');
 const dialog = $('#notice-dialog');
 const selectedQuestion = $('#question');
@@ -12,7 +15,6 @@ const dateInput = $('#as-of');
 const scopeInput = $('#scope');
 const answerPanel = $('#answer');
 const graph = $('#graph');
-const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 let notices = loadNotices();
 let openedBenchmark = false;
 
@@ -23,18 +25,22 @@ function el(tag, className, label) {
   return element;
 }
 
-function dateLabel(date) {
-  return dateFormat.format(new Date(date));
-}
-
 function loadNotices() {
   try {
     const saved = JSON.parse(localStorage.getItem(activeStorage) || '[]');
     if (!Array.isArray(saved)) return seedNotices;
-    return [...seedNotices, ...saved.map((raw, index) => importNotice(raw, events, publishers, seedNotices.length + index))];
+    return [...seedNotices, ...saved.map((raw, index) => importNotice(raw, events, publishers, fictionalNotices.length + index))];
   } catch {
     return seedNotices;
   }
+}
+
+function sourceLink(url) {
+  const link = el('a', 'source-link', 'Open source document ↗');
+  link.href = url;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  return link;
 }
 
 function fill(select, items) {
@@ -67,6 +73,7 @@ function chooseExample(example) {
 
 function renderGraph(query, memory) {
   $('#evidence').hidden = memory.rows.length === 0;
+  $('#campus-replay').hidden = query.event.id !== campusEvent.id || query.kind !== 'date';
   $('#evidence-count').textContent = `${memory.rows.length} ${memory.rows.length === 1 ? 'notice' : 'notices'} · Select to inspect`;
   if (!memory.rows.length) return;
 
@@ -77,9 +84,15 @@ function renderGraph(query, memory) {
     for (const [id, button] of buttons) button.setAttribute('aria-pressed', String(id === row.id));
     const panel = el('article', 'graph-detail');
     const source = publishers.find(({ id }) => id === row.publisher);
-    panel.append(el('h3', '', row.title), el('p', '', `${source.name} · ${source.label} · ${SCOPE_LABELS[row.scope]} · Published ${dateLabel(row.issued)} · Effective ${dateLabel(row.effective)}`));
+    panel.append(el('h3', '', row.title), el('p', '', `${source.name} · ${source.label} · ${query.event.cohort ?? SCOPE_LABELS[row.scope]} · Published ${dateLabel(row.issued)} · Effective ${dateLabel(row.effective)}`));
     if (row.validUntil) panel.append(el('p', '', `Superseded on ${dateLabel(row.validUntil)}`));
-    panel.append(el('blockquote', '', row.body));
+    if (row.sourceUrl) {
+      panel.append(sourceLink(row.sourceUrl));
+      if (row.sourceExcerpt) panel.append(el('blockquote', '', row.sourceExcerpt));
+      panel.append(el('p', 'notice-body', row.body));
+    } else {
+      panel.append(el('blockquote', '', row.body));
+    }
     const links = memory.edges.filter(({ from, to }) => from === row.id || to === row.id);
     if (links.length) {
       const list = el('ul');
@@ -137,7 +150,7 @@ function ask() {
   const dateExplanation = query.dateMode === 'relative' ? ` · “${query.relativeWord}” from ${dateLabel(query.reference)}`
     : query.dateMode === 'explicit' ? ' · Date from your question' : '';
   answerPanel.replaceChildren(heading, el('h2', '', title), el('p', 'reason', reason),
-    el('p', 'context', `${SCOPE_LABELS[query.scope]} · As of ${dateLabel(query.asOf)}${dateExplanation}`), baseline);
+    el('p', 'context', `${query.event.cohort ?? SCOPE_LABELS[query.scope]} · As of ${dateLabel(query.asOf)}${dateExplanation}`), baseline);
   renderGraph(query, memory);
 }
 
@@ -159,8 +172,11 @@ function renderArchive() {
   const { wrapper, body } = table(['Notice', 'Publisher', 'Audience', 'Published', 'Effective']);
   for (const row of [...notices].reverse().filter(({ event }) => !filter || event === filter)) {
     const tr = body.insertRow();
-    tr.insertCell().append(el('strong', '', `${row.id} · ${row.title}`), el('small', '', row.body));
-    for (const value of [publishers.find(({ id }) => id === row.publisher).name, SCOPE_LABELS[row.scope], dateLabel(row.issued), dateLabel(row.effective)]) {
+    const noticeCell = tr.insertCell();
+    noticeCell.append(el('strong', '', `${row.id} · ${row.title}`), el('small', 'notice-body', row.body));
+    if (row.sourceUrl) noticeCell.append(sourceLink(row.sourceUrl));
+    const event = events.find(({ id }) => id === row.event);
+    for (const value of [publishers.find(({ id }) => id === row.publisher).name, event.cohort ?? SCOPE_LABELS[row.scope], dateLabel(row.issued), dateLabel(row.effective)]) {
       tr.insertCell().textContent = value;
     }
   }
@@ -239,13 +255,18 @@ window.addEventListener('storage', (event) => {
   renderArchive();
 });
 
-$('#new-notice').addEventListener('click', () => {
+function openNotice(prefill = {}) {
   noticeForm.reset();
   $('#notice-error').hidden = true;
   noticeForm.elements.issued.value = dateInput.value || asOf;
   noticeForm.elements.effective.value = dateInput.value || asOf;
+  for (const [key, value] of Object.entries(prefill)) noticeForm.elements[key].value = value;
+  $('#notice-source-fields').open = Boolean(prefill.sourceUrl);
   dialog.showModal();
-});
+}
+
+$('#new-notice').addEventListener('click', () => openNotice());
+$('#campus-replay').addEventListener('click', () => openNotice(originalCampusNotice));
 $('#close-dialog').addEventListener('click', () => dialog.close());
 noticeForm.addEventListener('submit', (event) => {
   event.preventDefault();
@@ -253,13 +274,13 @@ noticeForm.addEventListener('submit', (event) => {
   const form = Object.fromEntries(new FormData(noticeForm));
   try {
     const current = loadNotices();
-    const notice = importNotice(form, events, publishers, current.length);
+    const notice = importNotice(form, events, publishers, fictionalNotices.length + current.length - seedNotices.length);
     const updated = [...current, notice];
     localStorage.setItem(activeStorage, JSON.stringify(updated.slice(seedNotices.length)));
     notices = updated;
     dialog.close();
     const name = events.find(({ id }) => id === notice.event).name;
-    const questions = { time: `When does ${name} start?`, venue: `Where is ${name} held?`, status: `Is ${name} going ahead?` };
+    const questions = { time: `When does ${name} start?`, date: `What date is ${name}?`, venue: `Where is ${name} held?`, status: `Is ${name} going ahead?` };
     selectedQuestion.value = questions[notice.kind];
     dateInput.value = [dateInput.value || asOf, notice.issued, notice.effective].sort().at(-1);
     scopeInput.value = notice.scope;

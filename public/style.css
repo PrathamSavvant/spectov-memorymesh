@@ -34,6 +34,9 @@ nav button:hover { color: var(--green); }
 .button { border: 1px solid transparent; border-radius: 8px; min-height: 38px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 7px 14px; font-weight: 680; font-size: 13px; white-space: nowrap; }
 .primary { background: var(--forest); color: #fff; }
 .primary:hover { background: #245d4e; }
+.secondary { background: var(--white); border-color: var(--line); color: var(--forest); }
+.secondary:hover { background: var(--mint); }
+#campus-replay { margin-bottom: 9px; }
 .intro { padding: 44px 0 30px; }
 .eyebrow { display: flex; align-items: center; gap: 8px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--green); font-weight: 750; }
 .signal { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #54a478; flex: 0 0 auto; }
@@ -99,6 +102,8 @@ input, select, textarea { min-width: 0; border: 1px solid #cbd8cc; border-radius
 .graph-detail p, .graph-detail blockquote, .graph-detail li { color: var(--muted); font-size: 12px; }
 .graph-detail blockquote { margin: 7px 0; border-left: 2px solid #95ad99; padding-left: 8px; color: var(--ink); }
 .graph-detail ul { margin: 4px 0 0; padding-left: 17px; }
+.source-link { display: inline-block; margin-top: 5px; color: var(--green); font-size: 12px; text-underline-offset: 2px; }
+.notice-body { white-space: pre-line; overflow-wrap: anywhere; }
 .panel { padding: 17px; }
 .table-wrap { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; text-align: left; font-size: 13px; }
@@ -122,6 +127,8 @@ dialog::backdrop { background: #122e25a0; }
 .notice-form p { color: var(--muted); font-size: 12px; margin-bottom: 12px; }
 .notice-form .error-text { color: #a12d23; font-weight: 650; }
 .notice-form label { display: grid; gap: 4px; font-size: 12px; font-weight: 650; margin-bottom: 9px; }
+.notice-form details { margin: 4px 0 10px; }
+.notice-form summary { cursor: pointer; margin-bottom: 6px; font-size: 12px; font-weight: 650; }
 .notice-form input, .notice-form select, .notice-form textarea { font-size: 13px; font-weight: 400; width: 100%; }
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 9px; }
 .icon-button { background: transparent; border: 1px solid var(--line); border-radius: 6px; width: 32px; height: 32px; font-size: 20px; line-height: 1; }

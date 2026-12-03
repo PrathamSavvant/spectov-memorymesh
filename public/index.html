@@ -33,7 +33,7 @@
         <aside class="scenarios" aria-labelledby="examples-heading">
           <h2 id="examples-heading">Try an example</h2>
           <div id="examples"></div>
-          <div class="demo-meta"><span class="signal"></span> Fictional campus data</div>
+          <div class="demo-meta"><span class="signal"></span> Official and fictional examples</div>
         </aside>
         <div class="working-area">
           <form id="question-form" class="query-card">
@@ -51,6 +51,7 @@
           <section id="answer" aria-live="polite" class="answer" aria-label="Answer"></section>
           <section id="evidence" class="evidence" aria-labelledby="evidence-heading" hidden>
             <header class="section-heading"><h2 id="evidence-heading">Evidence graph</h2><span id="evidence-count"></span></header>
+            <button type="button" class="button secondary" id="campus-replay" hidden>Re-import original notice</button>
             <div class="graph-block" id="graph"></div>
             <div id="graph-detail" aria-live="polite"></div>
           </section>
@@ -70,7 +71,7 @@
   <dialog id="notice-dialog" aria-labelledby="notice-heading">
     <form id="notice-form" class="notice-form">
       <div class="section-heading"><h2 id="notice-heading">Add a campus notice</h2><button type="button" id="close-dialog" class="icon-button" aria-label="Close">×</button></div>
-      <p>Use a notice containing one new time, venue, or event status. It stays in this browser.</p>
+      <p>Enter one fact from the notice. For a scheduled date, use <code>Exam date: YYYY-MM-DD</code>. Imports stay in this browser.</p>
       <div class="form-grid">
         <label>Event <select name="event" required></select></label>
         <label>Publisher <select name="publisher" required></select></label>
@@ -81,6 +82,11 @@
       </div>
       <label>Headline <input name="title" type="text" maxlength="90" required placeholder="Systems Lab timetable revision"></label>
       <label>Notice text <textarea name="body" maxlength="700" rows="3" required placeholder="Systems Lab moves from 4 PM to 4:45 PM."></textarea></label>
+      <details id="notice-source-fields">
+        <summary>Source evidence</summary>
+        <label>Source URL <input name="sourceUrl" type="url" maxlength="600" placeholder="https://university.edu/notice.pdf"></label>
+        <label>Source excerpt <textarea name="sourceExcerpt" maxlength="300" rows="2" placeholder="Exact text from the linked notice"></textarea></label>
+      </details>
       <p id="notice-error" class="error-text" role="alert" hidden></p>
       <button type="submit" class="button primary dialog-submit">Import notice</button>
     </form>
