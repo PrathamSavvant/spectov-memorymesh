@@ -1,0 +1,276 @@
+import { asOf, events, examples, initialNotices, publishers } from './fixtures.mjs';
+import { examine, importNotice, KIND_LABELS, SCOPE_LABELS } from './memory.mjs';
+import { explainValue } from './nlp.mjs';
+
+const $ = (selector) => document.querySelector(selector);
+const activeStorage = 'memorymesh-notices-v1';
+const seedNotices = initialNotices();
+const noticeForm = $('#notice-form');
+const dialog = $('#notice-dialog');
+const selectedQuestion = $('#question');
+const dateInput = $('#as-of');
+const scopeInput = $('#scope');
+const answerPanel = $('#answer');
+const graph = $('#graph');
+const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+let notices = loadNotices();
+let openedBenchmark = false;
+
+function el(tag, className, label) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (label !== undefined) element.textContent = label;
+  return element;
+}
+
+function dateLabel(date) {
+  return dateFormat.format(new Date(date));
+}
+
+function loadNotices() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(activeStorage) || '[]');
+    if (!Array.isArray(saved)) return seedNotices;
+    return [...seedNotices, ...saved.map((raw, index) => importNotice(raw, events, publishers, seedNotices.length + index))];
+  } catch {
+    return seedNotices;
+  }
+}
+
+function fill(select, items) {
+  for (const [value, label] of items) {
+    const option = el('option', '', label);
+    option.value = value;
+    select.append(option);
+  }
+}
+
+const stateLabels = {
+  'current': 'Supports answer', 'conflicting': 'In conflict', 'duplicate': 'Duplicate', 'future': 'Outside date',
+  'other audience': 'Other audience', 'superseded': 'Superseded', 'broader audience': 'Broader audience',
+  'corroborating': 'Corroborates', 'lower authority': 'Lower authority',
+};
+
+function highlightExample() {
+  for (const [index, button] of [...$('#examples').children].entries()) {
+    const match = selectedQuestion.value === examples[index].question && dateInput.value === examples[index].date && scopeInput.value === 'all';
+    button.setAttribute('aria-pressed', String(match));
+  }
+}
+
+function chooseExample(example) {
+  selectedQuestion.value = example.question;
+  dateInput.value = example.date;
+  scopeInput.value = 'all';
+  ask();
+}
+
+function renderGraph(query, memory) {
+  $('#evidence').hidden = memory.rows.length === 0;
+  $('#evidence-count').textContent = `${memory.rows.length} ${memory.rows.length === 1 ? 'notice' : 'notices'} · Select to inspect`;
+  if (!memory.rows.length) return;
+
+  const details = $('#graph-detail');
+  const rowById = new Map(memory.rows.map((row) => [row.id, row]));
+  const buttons = new Map();
+  function inspect(row) {
+    for (const [id, button] of buttons) button.setAttribute('aria-pressed', String(id === row.id));
+    const panel = el('article', 'graph-detail');
+    const source = publishers.find(({ id }) => id === row.publisher);
+    panel.append(el('h3', '', row.title), el('p', '', `${source.name} · ${source.label} · ${SCOPE_LABELS[row.scope]} · Published ${dateLabel(row.issued)} · Effective ${dateLabel(row.effective)}`));
+    if (row.validUntil) panel.append(el('p', '', `Superseded on ${dateLabel(row.validUntil)}`));
+    panel.append(el('blockquote', '', row.body));
+    const links = memory.edges.filter(({ from, to }) => from === row.id || to === row.id);
+    if (links.length) {
+      const list = el('ul');
+      for (const edge of links) {
+        const from = rowById.get(edge.from);
+        const to = rowById.get(edge.to);
+        list.append(el('li', '', `${from.id} ${edge.type} ${to.id} · ${from.id === row.id ? to.title : from.title}`));
+      }
+      panel.append(list);
+    }
+    details.replaceChildren(panel);
+  }
+
+  const order = { current: 0, conflicting: 0, superseded: 1, 'lower authority': 2, corroborating: 3, duplicate: 4, 'broader audience': 5, 'other audience': 6, future: 7 };
+  const root = el('p', 'graph-root', `${query.event.name} · ${KIND_LABELS[query.kind]}`);
+  const junction = el('div', 'junction');
+  junction.setAttribute('aria-hidden', 'true');
+  const grid = el('div', 'graph-rows');
+  for (const row of [...memory.rows].sort((a, b) => order[a.state] - order[b.state])) {
+    const column = el('div', 'graph-row');
+    const line = el('span', 'connector', row.id);
+    line.setAttribute('aria-hidden', 'true');
+    const button = el('button', 'graph-node');
+    button.type = 'button';
+    button.setAttribute('aria-label', `${row.id}, ${row.title}, ${stateLabels[row.state]}`);
+    button.addEventListener('click', () => inspect(row));
+    button.append(el('strong', '', explainValue(row.kind, row.value)), el('small', '', row.source),
+      el('small', `node-state ${row.state === 'conflicting' ? 'conflicting' : ''}`, stateLabels[row.state]));
+    buttons.set(row.id, button);
+    column.append(line, button);
+    grid.append(column);
+  }
+  graph.replaceChildren(root, junction, grid);
+  inspect(rowById.get(memory.evidence[0]) || memory.rows[0]);
+}
+
+function ask() {
+  highlightExample();
+  const result = examine({ question: selectedQuestion.value.trim(), asOf: dateInput.value, scope: scopeInput.value }, notices, events, publishers);
+  if (result.error) {
+    answerPanel.className = 'answer neutral';
+    answerPanel.replaceChildren(el('p', 'answer-kicker', 'Question needs context'), el('p', 'reason', result.error));
+    $('#evidence').hidden = true;
+    return;
+  }
+  const { query, memory, baselines, answer } = result;
+  answerPanel.className = `answer ${memory.outcome === 'conflict' ? 'warning' : memory.outcome === 'unknown' ? 'neutral' : ''}`;
+  const heading = el('div', 'answer-head');
+  heading.append(el('span', 'answer-kicker', memory.outcome === 'conflict' ? 'Conflicting evidence' : `${KIND_LABELS[query.kind]} · ${query.event.name}`));
+  heading.append(el('span', 'confidence', memory.outcome === 'answer' ? `${memory.confidence} confidence` : 'Unresolved'));
+  const title = answer || (memory.outcome === 'conflict' ? 'No verified answer' : 'No eligible notice');
+  const reason = memory.outcome === 'conflict' ? `${memory.reason} ${memory.values.map((value) => explainValue(query.kind, value)).join(' or ')}.` : memory.reason;
+  const baseline = el('p', 'baseline');
+  baseline.append(el('strong', '', 'Top text match '), document.createTextNode(baselines.lexical ? `${explainValue(query.kind, baselines.lexical.value)} · ${baselines.lexical.title}` : 'No matching notice'));
+  answerPanel.replaceChildren(heading, el('h2', '', title), el('p', 'reason', reason),
+    el('p', 'context', `${SCOPE_LABELS[query.scope]} · As of ${dateLabel(query.asOf)}`), baseline);
+  renderGraph(query, memory);
+}
+
+function table(columns) {
+  const wrapper = el('div', 'table-wrap');
+  const grid = el('table');
+  const header = grid.createTHead().insertRow();
+  for (const column of columns) {
+    const cell = el('th', '', column);
+    cell.scope = 'col';
+    header.append(cell);
+  }
+  wrapper.append(grid);
+  return { wrapper, body: grid.createTBody() };
+}
+
+function renderArchive() {
+  const filter = $('#archive-filter').value;
+  const { wrapper, body } = table(['Notice', 'Publisher', 'Audience', 'Published', 'Effective']);
+  for (const row of [...notices].reverse().filter(({ event }) => !filter || event === filter)) {
+    const tr = body.insertRow();
+    tr.insertCell().append(el('strong', '', `${row.id} · ${row.title}`), el('small', '', row.body));
+    for (const value of [publishers.find(({ id }) => id === row.publisher).name, SCOPE_LABELS[row.scope], dateLabel(row.issued), dateLabel(row.effective)]) {
+      tr.insertCell().textContent = value;
+    }
+  }
+  $('#archive').replaceChildren(wrapper);
+}
+
+async function renderBenchmark() {
+  if (openedBenchmark) return;
+  const host = $('#benchmark-data');
+  host.textContent = 'Loading the benchmark…';
+  try {
+    const response = await fetch('./benchmark.json');
+    if (!response.ok) throw new Error('Benchmark unavailable');
+    const data = await response.json();
+    const metrics = el('div', 'metrics');
+    const labels = { mesh: 'MemoryMesh', lexical: 'Top text match', latest: 'Latest publication' };
+    for (const [key, label] of Object.entries(labels)) {
+      const result = data.counts[key];
+      const metric = el('article', 'metric');
+      metric.append(el('h2', 'field-heading', label), el('strong', '', `${result.correct} / ${data.count}`),
+        el('span', '', `Correct · ${result.unsupportedGuesses}/${data.conflictCount} conflicts answered with a guess`));
+      metrics.append(metric);
+    }
+    const { wrapper, body } = table(['Question', 'As of', 'Expected', 'MemoryMesh', 'Text match', 'Latest']);
+    for (const scenario of data.scenarios) {
+      const row = body.insertRow();
+      row.insertCell().append(el('strong', '', scenario.question), el('small', '', scenario.category));
+      for (const key of ['cutoff', 'expected', 'mesh', 'lexical', 'latest']) {
+        const td = row.insertCell();
+        td.textContent = scenario[key];
+        if (['mesh', 'lexical', 'latest'].includes(key) && scenario[key] !== scenario.expected) td.className = 'miss';
+      }
+    }
+    const panel = el('section', 'panel');
+    panel.append(el('h2', '', 'Query results'), el('p', 'benchmark-note', `${data.noticeCount} fictional notices. Warm local processing p95 ${data.latency.p95Ms.toFixed(2)} ms across ${data.latency.samples} runs. Browser rendering is excluded.`), wrapper);
+    host.replaceChildren(metrics, panel);
+    openedBenchmark = true;
+  } catch {
+    host.textContent = 'Could not load the benchmark. Reopen this section to retry.';
+  }
+}
+
+function showView(view) {
+  for (const section of document.querySelectorAll('.view')) section.hidden = section.id !== view;
+  for (const tab of document.querySelectorAll('nav button')) {
+    if (tab.dataset.view === view) tab.setAttribute('aria-current', 'page');
+    else tab.removeAttribute('aria-current');
+  }
+  if (view === 'sources') renderArchive();
+  if (view === 'benchmark') void renderBenchmark();
+}
+
+for (const example of examples) {
+  const button = el('button', 'example');
+  button.type = 'button';
+  button.append(el('strong', '', example.label), el('span', '', example.detail));
+  button.addEventListener('click', () => chooseExample(example));
+  $('#examples').append(button);
+}
+fill(scopeInput, Object.entries(SCOPE_LABELS));
+fill($('#archive-filter'), [['', 'All events'], ...events.map(({ id, name }) => [id, name])]);
+fill(noticeForm.elements.event, events.map(({ id, name }) => [id, name]));
+fill(noticeForm.elements.publisher, publishers.map(({ id, name, label }) => [id, `${name} (${label})`]));
+fill(noticeForm.elements.kind, Object.entries(KIND_LABELS));
+fill(noticeForm.elements.scope, Object.entries(SCOPE_LABELS));
+
+$('#question-form').addEventListener('submit', (event) => { event.preventDefault(); ask(); });
+scopeInput.addEventListener('change', ask);
+dateInput.addEventListener('change', () => {
+  selectedQuestion.value = selectedQuestion.value.replace(/\bon\s+\d{4}-\d{2}-\d{2}\b/i, '').replace(/\b\d{4}-\d{2}-\d{2}\b/g, '').trim();
+  ask();
+});
+$('#archive-filter').addEventListener('change', renderArchive);
+for (const tab of document.querySelectorAll('nav button')) tab.addEventListener('click', () => showView(tab.dataset.view));
+window.addEventListener('storage', (event) => {
+  if (event.key !== activeStorage) return;
+  notices = loadNotices();
+  ask();
+  renderArchive();
+});
+
+$('#new-notice').addEventListener('click', () => {
+  noticeForm.reset();
+  $('#notice-error').hidden = true;
+  noticeForm.elements.issued.value = dateInput.value || asOf;
+  noticeForm.elements.effective.value = dateInput.value || asOf;
+  dialog.showModal();
+});
+$('#close-dialog').addEventListener('click', () => dialog.close());
+noticeForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const errorLabel = $('#notice-error');
+  const form = Object.fromEntries(new FormData(noticeForm));
+  try {
+    const current = loadNotices();
+    const notice = importNotice(form, events, publishers, current.length);
+    const updated = [...current, notice];
+    localStorage.setItem(activeStorage, JSON.stringify(updated.slice(seedNotices.length)));
+    notices = updated;
+    dialog.close();
+    const name = events.find(({ id }) => id === notice.event).name;
+    const questions = { time: `When does ${name} start?`, venue: `Where is ${name} held?`, status: `Is ${name} going ahead?` };
+    selectedQuestion.value = questions[notice.kind];
+    dateInput.value = [dateInput.value || asOf, notice.issued, notice.effective].sort().at(-1);
+    scopeInput.value = notice.scope;
+    showView('workspace');
+    ask();
+  } catch (error) {
+    errorLabel.textContent = error.name === 'QuotaExceededError' || error.name === 'SecurityError'
+      ? 'This browser could not save the notice. Check local storage permissions or available space.' : error.message;
+    errorLabel.hidden = false;
+  }
+});
+
+chooseExample(examples[0]);

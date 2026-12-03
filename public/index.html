@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#153e35">
+  <title>MemoryMesh · Campus notices</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to workspace</a>
+  <header class="topbar">
+    <div class="shell masthead">
+      <a href="?view=workspace" class="brand" aria-label="MemoryMesh home"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>MemoryMesh<span class="brand-context">Campus notices</span></a>
+      <nav aria-label="Sections">
+        <button type="button" data-view="workspace" aria-current="page">Workspace</button>
+        <button type="button" data-view="sources">Notice archive</button>
+        <button type="button" data-view="benchmark">Benchmark</button>
+      </nav>
+      <button type="button" class="button primary" id="new-notice"><span aria-hidden="true">＋</span> Add notice</button>
+    </div>
+  </header>
+  <main class="shell" id="main">
+    <section id="workspace" class="view" aria-labelledby="workspace-heading">
+      <header class="intro">
+        <p class="eyebrow"><span class="signal"></span> Campus information desk</p>
+        <h1 id="workspace-heading">What’s changed <em>on campus?</em></h1>
+        <p>Ask about a schedule, venue, or event status. See the notices behind the answer.</p>
+      </header>
+      <div class="workspace-grid">
+        <aside class="scenarios" aria-labelledby="examples-heading">
+          <h2 id="examples-heading">Try an example</h2>
+          <div id="examples"></div>
+          <div class="demo-meta"><span class="signal"></span> Fictional campus data</div>
+        </aside>
+        <div class="working-area">
+          <form id="question-form" class="query-card">
+            <label for="question" class="field-heading">Ask MemoryMesh</label>
+            <div class="search-row">
+              <input id="question" name="question" type="text" maxlength="200" required autocomplete="off" spellcheck="false">
+              <button class="button primary" type="submit">Ask <span aria-hidden="true">↗</span></button>
+            </div>
+            <div class="filters">
+              <label for="as-of">As of <input type="date" required id="as-of" name="asOf"></label>
+              <label for="scope">Audience <select id="scope" name="scope"></select></label>
+            </div>
+          </form>
+          <section id="answer" aria-live="polite" class="answer" aria-label="Answer"></section>
+          <section id="evidence" class="evidence" aria-labelledby="evidence-heading" hidden>
+            <header class="section-heading"><h2 id="evidence-heading">Evidence graph</h2><span id="evidence-count"></span></header>
+            <div class="graph-block" id="graph"></div>
+            <div id="graph-detail" aria-live="polite"></div>
+          </section>
+        </div>
+      </div>
+    </section>
+    <section id="sources" class="view" hidden aria-labelledby="sources-heading">
+      <header class="intro"><p class="eyebrow"><span class="signal"></span> Source records</p><h1 id="sources-heading">Notice <em>archive</em></h1><p>Review what was published and when each claim took effect.</p></header>
+      <div class="panel archive-panel"><div class="section-heading"><h2>Imported notices</h2><select id="archive-filter" aria-label="Filter notices by event"></select></div><div id="archive"></div></div>
+    </section>
+    <section id="benchmark" class="view" hidden aria-labelledby="benchmark-heading">
+      <header class="intro"><p class="eyebrow"><span class="signal"></span> Reproducible evaluation</p><h1 id="benchmark-heading">How the answers <em>compare</em></h1><p>MemoryMesh and two retrieval baselines use the same parsed question and eligible notices.</p></header>
+      <div id="benchmark-data" aria-live="polite"></div>
+    </section>
+    <footer class="footer"><span>MemoryMesh</span><span>SNH-AI-03 · SpectoV National Hackathon</span></footer>
+  </main>
+  <dialog id="notice-dialog" aria-labelledby="notice-heading">
+    <form id="notice-form" class="notice-form">
+      <div class="section-heading"><h2 id="notice-heading">Add a campus notice</h2><button type="button" id="close-dialog" class="icon-button" aria-label="Close">×</button></div>
+      <p>Use a notice containing one new time, venue, or event status. It stays in this browser.</p>
+      <div class="form-grid">
+        <label>Event <select name="event" required></select></label>
+        <label>Publisher <select name="publisher" required></select></label>
+        <label>Field <select name="kind" required></select></label>
+        <label>Audience <select name="scope" required></select></label>
+        <label>Published on <input type="date" name="issued" required></label>
+        <label>Effective from <input type="date" name="effective" required></label>
+      </div>
+      <label>Headline <input name="title" type="text" maxlength="90" required placeholder="Systems Lab timetable revision"></label>
+      <label>Notice text <textarea name="body" maxlength="700" rows="3" required placeholder="Systems Lab moves from 4 PM to 4:45 PM."></textarea></label>
+      <p id="notice-error" class="error-text" role="alert" hidden></p>
+      <button type="submit" class="button primary dialog-submit">Import notice</button>
+    </form>
+  </dialog>
+</body>
+</html>

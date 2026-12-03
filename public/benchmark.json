@@ -1,0 +1,327 @@
+{
+  "count": 30,
+  "noticeCount": 22,
+  "modelFitMs": 0.17919999999999803,
+  "conflictCount": 4,
+  "counts": {
+    "mesh": {
+      "correct": 30,
+      "unsupportedGuesses": 0
+    },
+    "lexical": {
+      "correct": 20,
+      "unsupportedGuesses": 4
+    },
+    "latest": {
+      "correct": 23,
+      "unsupportedGuesses": 4
+    }
+  },
+  "latency": {
+    "p50Ms": 0.021100000000004115,
+    "p95Ms": 0.06459999999999866,
+    "samples": 600
+  },
+  "scenarios": [
+    {
+      "question": "When does Chemistry Demo start?",
+      "cutoff": "2026-11-05",
+      "category": "history",
+      "expected": "09:00",
+      "mesh": "09:00",
+      "lexical": "09:00",
+      "latest": "09:00",
+      "durationMs": 7.5291
+    },
+    {
+      "question": "When does Chemistry Demo start?",
+      "cutoff": "2026-11-06",
+      "category": "out-of-order",
+      "expected": "11:30",
+      "mesh": "11:30",
+      "lexical": "09:00",
+      "latest": "11:30",
+      "durationMs": 0.1858000000000004
+    },
+    {
+      "question": "What time is the chem demo?",
+      "cutoff": "2026-11-09",
+      "category": "lower authority",
+      "expected": "11:30",
+      "mesh": "11:30",
+      "lexical": "14:00",
+      "latest": "14:00",
+      "durationMs": 0.14039999999999964
+    },
+    {
+      "question": "What time is Chemistry Demo?",
+      "cutoff": "2026-11-01",
+      "category": "missing",
+      "expected": "unknown",
+      "mesh": "unknown",
+      "lexical": "unknown",
+      "latest": "unknown",
+      "durationMs": 0.06179999999999808
+    },
+    {
+      "question": "Where is Portfolio Night held?",
+      "cutoff": "2026-11-07",
+      "category": "future effective",
+      "expected": "Hall B",
+      "mesh": "Hall B",
+      "lexical": "Hall B",
+      "latest": "Hall B",
+      "durationMs": 0.07160000000000011
+    },
+    {
+      "question": "Which room is the portfolio showcase in?",
+      "cutoff": "2026-11-08",
+      "category": "equal authority",
+      "expected": "conflict",
+      "mesh": "conflict",
+      "lexical": "Hall B",
+      "latest": "Hall C",
+      "durationMs": 0.07860000000000156
+    },
+    {
+      "question": "Where do we go for Portfolio Night?",
+      "cutoff": "2026-11-09",
+      "category": "equal authority",
+      "expected": "conflict",
+      "mesh": "conflict",
+      "lexical": "Hall B",
+      "latest": "Hall C",
+      "durationMs": 0.07729999999999748
+    },
+    {
+      "question": "What is the venue for Portfolio Night?",
+      "cutoff": "2026-11-02",
+      "category": "missing",
+      "expected": "unknown",
+      "mesh": "unknown",
+      "lexical": "unknown",
+      "latest": "unknown",
+      "durationMs": 0.03920000000000101
+    },
+    {
+      "question": "When do Robot Trials begin for Group B?",
+      "cutoff": "2026-11-10",
+      "category": "scope and authority",
+      "expected": "13:30",
+      "mesh": "13:30",
+      "lexical": "13:30",
+      "latest": "14:45",
+      "durationMs": 0.09500000000000242
+    },
+    {
+      "question": "When do Robot Trials begin for Group A?",
+      "cutoff": "2026-11-11",
+      "category": "scope fallback",
+      "expected": "10:00",
+      "mesh": "10:00",
+      "lexical": "10:00",
+      "latest": "10:00",
+      "durationMs": 0.05719999999999814
+    },
+    {
+      "question": "What time do the robot heats start for Group A?",
+      "cutoff": "2026-11-12",
+      "category": "scope override",
+      "expected": "08:00",
+      "mesh": "08:00",
+      "lexical": "08:00",
+      "latest": "08:00",
+      "durationMs": 0.04959999999999809
+    },
+    {
+      "question": "What time do Robot Trials begin?",
+      "cutoff": "2026-11-12",
+      "category": "scope isolation",
+      "expected": "10:00",
+      "mesh": "10:00",
+      "lexical": "10:00",
+      "latest": "10:00",
+      "durationMs": 0.03049999999999997
+    },
+    {
+      "question": "Is Student Orientation cancelled?",
+      "cutoff": "2026-11-12",
+      "category": "future effective",
+      "expected": "Confirmed",
+      "mesh": "Confirmed",
+      "lexical": "Confirmed",
+      "latest": "Confirmed",
+      "durationMs": 0.3846000000000025
+    },
+    {
+      "question": "Is orientation still going ahead?",
+      "cutoff": "2026-11-14",
+      "category": "effective boundary",
+      "expected": "Cancelled",
+      "mesh": "Cancelled",
+      "lexical": "Cancelled",
+      "latest": "Cancelled",
+      "durationMs": 0.054400000000001114
+    },
+    {
+      "question": "What is the status of Student Orientation?",
+      "cutoff": "2026-11-03",
+      "category": "missing",
+      "expected": "unknown",
+      "mesh": "unknown",
+      "lexical": "unknown",
+      "latest": "unknown",
+      "durationMs": 0.03300000000000125
+    },
+    {
+      "question": "Where is the Debate Final held?",
+      "cutoff": "2026-11-09",
+      "category": "publication cutoff",
+      "expected": "Room G4",
+      "mesh": "Room G4",
+      "lexical": "Room G4",
+      "latest": "Room G4",
+      "durationMs": 0.028200000000005332
+    },
+    {
+      "question": "Which venue is the debate in?",
+      "cutoff": "2026-11-10",
+      "category": "backdated notice",
+      "expected": "Auditorium 1",
+      "mesh": "Auditorium 1",
+      "lexical": "Room G4",
+      "latest": "Auditorium 1",
+      "durationMs": 0.034199999999998454
+    },
+    {
+      "question": "Where is the Debate Final held?",
+      "cutoff": "2026-11-02",
+      "category": "missing",
+      "expected": "unknown",
+      "mesh": "unknown",
+      "lexical": "unknown",
+      "latest": "unknown",
+      "durationMs": 0.02130000000000365
+    },
+    {
+      "question": "Is the Music Rehearsal going ahead?",
+      "cutoff": "2026-11-07",
+      "category": "same-day conflict",
+      "expected": "conflict",
+      "mesh": "conflict",
+      "lexical": "Postponed",
+      "latest": "Cancelled",
+      "durationMs": 0.03820000000000334
+    },
+    {
+      "question": "Will the rehearsal still happen?",
+      "cutoff": "2026-11-10",
+      "category": "same-day conflict",
+      "expected": "conflict",
+      "mesh": "conflict",
+      "lexical": "Postponed",
+      "latest": "Cancelled",
+      "durationMs": 0.033799999999999386
+    },
+    {
+      "question": "Is Music Rehearsal cancelled?",
+      "cutoff": "2026-11-11",
+      "category": "conflict resolved",
+      "expected": "Confirmed",
+      "mesh": "Confirmed",
+      "lexical": "Cancelled",
+      "latest": "Confirmed",
+      "durationMs": 0.06770000000000209
+    },
+    {
+      "question": "Where is the Science Fair?",
+      "cutoff": "2026-11-08",
+      "category": "corroboration",
+      "expected": "Hall E",
+      "mesh": "Hall E",
+      "lexical": "Hall F",
+      "latest": "Hall F",
+      "durationMs": 0.04310000000000258
+    },
+    {
+      "question": "Which hall is the science expo in?",
+      "cutoff": "2026-11-06",
+      "category": "corroboration",
+      "expected": "Hall E",
+      "mesh": "Hall E",
+      "lexical": "Hall E",
+      "latest": "Hall E",
+      "durationMs": 0.030400000000000205
+    },
+    {
+      "question": "Where is the Science Fair?",
+      "cutoff": "2026-11-05",
+      "category": "single source",
+      "expected": "Hall E",
+      "mesh": "Hall E",
+      "lexical": "Hall E",
+      "latest": "Hall E",
+      "durationMs": 0.09130000000000393
+    },
+    {
+      "question": "What time is the Geology Trip?",
+      "cutoff": "2026-11-05",
+      "category": "missing",
+      "expected": "unknown",
+      "mesh": "unknown",
+      "lexical": "unknown",
+      "latest": "unknown",
+      "durationMs": 0.023499999999998522
+    },
+    {
+      "question": "When does the field trip start?",
+      "cutoff": "2026-11-07",
+      "category": "provisional",
+      "expected": "07:30",
+      "mesh": "07:30",
+      "lexical": "07:30",
+      "latest": "07:30",
+      "durationMs": 0.03549999999999898
+    },
+    {
+      "question": "When does the Geology Trip begin?",
+      "cutoff": "2026-11-09",
+      "category": "future effective",
+      "expected": "07:30",
+      "mesh": "07:30",
+      "lexical": "07:30",
+      "latest": "07:30",
+      "durationMs": 0.03240000000000265
+    },
+    {
+      "question": "What time does the field trip start?",
+      "cutoff": "2026-11-10",
+      "category": "official confirmation",
+      "expected": "08:00",
+      "mesh": "08:00",
+      "lexical": "07:30",
+      "latest": "08:00",
+      "durationMs": 0.0397000000000034
+    },
+    {
+      "question": "Where is the Geology Trip held?",
+      "cutoff": "2026-11-10",
+      "category": "missing field",
+      "expected": "unknown",
+      "mesh": "unknown",
+      "lexical": "unknown",
+      "latest": "unknown",
+      "durationMs": 0.028300000000001546
+    },
+    {
+      "question": "Is the Debate Final confirmed?",
+      "cutoff": "2026-11-10",
+      "category": "missing field",
+      "expected": "unknown",
+      "mesh": "unknown",
+      "lexical": "unknown",
+      "latest": "unknown",
+      "durationMs": 0.04570000000000363
+    }
+  ]
+}
