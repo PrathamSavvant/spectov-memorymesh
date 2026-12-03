@@ -35,7 +35,7 @@ export function initialNotices() {
 
 export const examples = [
   { label: 'Stale timetable', question: 'When does Systems Lab start now?', date: asOf, detail: 'A newer official revision and an old reupload' },
-  { label: 'Historical answer', question: 'When did Systems Lab start on 2026-11-27?', date: '2026-11-27', detail: 'The answer before the revision became effective' },
+  { label: 'Historical answer', question: 'When did Systems Lab start?', date: '2026-11-27', detail: 'The answer before the revision became effective' },
   { label: 'Group exception', question: 'When does Systems Lab start for Group B?', date: asOf, detail: 'A separate schedule for a specific audience' },
   { label: 'Official conflict', question: 'Where is the Design Review held?', date: asOf, detail: 'Two official sources disagree on the room' },
   { label: 'Future change', question: 'Is the Robotics Workshop cancelled?', date: asOf, detail: 'A published change with a future effective date' },

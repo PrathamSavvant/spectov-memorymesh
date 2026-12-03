@@ -43,9 +43,10 @@
               <button class="button primary" type="submit">Ask <span aria-hidden="true">↗</span></button>
             </div>
             <div class="filters">
-              <label for="as-of">As of <input type="date" required id="as-of" name="asOf"></label>
+              <label for="as-of">Reference date <input type="date" required id="as-of" name="asOf" aria-describedby="date-help"></label>
               <label for="scope">Audience <select id="scope" name="scope"></select></label>
             </div>
+            <p id="date-help" class="date-help">Used as the cutoff unless your question names another date.</p>
           </form>
           <section id="answer" aria-live="polite" class="answer" aria-label="Answer"></section>
           <section id="evidence" class="evidence" aria-labelledby="evidence-heading" hidden>

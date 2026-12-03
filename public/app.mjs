@@ -134,8 +134,10 @@ function ask() {
   const reason = memory.outcome === 'conflict' ? `${memory.reason} ${memory.values.map((value) => explainValue(query.kind, value)).join(' or ')}.` : memory.reason;
   const baseline = el('p', 'baseline');
   baseline.append(el('strong', '', 'Top text match '), document.createTextNode(baselines.lexical ? `${explainValue(query.kind, baselines.lexical.value)} · ${baselines.lexical.title}` : 'No matching notice'));
+  const dateExplanation = query.dateMode === 'relative' ? ` · “${query.relativeWord}” from ${dateLabel(query.reference)}`
+    : query.dateMode === 'explicit' ? ' · Date from your question' : '';
   answerPanel.replaceChildren(heading, el('h2', '', title), el('p', 'reason', reason),
-    el('p', 'context', `${SCOPE_LABELS[query.scope]} · As of ${dateLabel(query.asOf)}`), baseline);
+    el('p', 'context', `${SCOPE_LABELS[query.scope]} · As of ${dateLabel(query.asOf)}${dateExplanation}`), baseline);
   renderGraph(query, memory);
 }
 
@@ -227,10 +229,7 @@ fill(noticeForm.elements.scope, Object.entries(SCOPE_LABELS));
 
 $('#question-form').addEventListener('submit', (event) => { event.preventDefault(); ask(); });
 scopeInput.addEventListener('change', ask);
-dateInput.addEventListener('change', () => {
-  selectedQuestion.value = selectedQuestion.value.replace(/\bon\s+\d{4}-\d{2}-\d{2}\b/i, '').replace(/\b\d{4}-\d{2}-\d{2}\b/g, '').trim();
-  ask();
-});
+dateInput.addEventListener('change', ask);
 $('#archive-filter').addEventListener('change', renderArchive);
 for (const tab of document.querySelectorAll('nav button')) tab.addEventListener('click', () => showView(tab.dataset.view));
 window.addEventListener('storage', (event) => {

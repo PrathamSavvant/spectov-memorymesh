@@ -1,13 +1,9 @@
 import { classifyIntent, explainValue, extractClaim, identifyEvent, lexicalRanking, normalized } from './nlp.mjs';
+import { isDate, resolveQuestionDate } from './dates.mjs';
+export { isDate } from './dates.mjs';
 
 export const KIND_LABELS = { time: 'Start time', venue: 'Venue', status: 'Status' };
 export const SCOPE_LABELS = { all: 'Whole campus', a: 'Group A', b: 'Group B' };
-
-export function isDate(value) {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const date = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(date.valueOf()) && date.toISOString().slice(0, 10) === value;
-}
 
 export function importNotice(raw, events, publishers, index) {
   const event = events.find(({ id }) => id === raw.event);
@@ -28,9 +24,8 @@ export function importNotice(raw, events, publishers, index) {
 }
 
 function readQuestion(question, asOf, scope, events) {
-  const dates = [...String(question).matchAll(/\b\d{4}-\d{2}-\d{2}\b/g)];
-  const date = dates.at(-1)?.[0] ?? asOf;
-  if (!isDate(date)) return { error: 'Choose a valid date using YYYY-MM-DD.' };
+  const cutoff = resolveQuestionDate(question, asOf);
+  if (cutoff.error) return cutoff;
   const mentioned = [...String(question).matchAll(/\bgroup\s+([ab])\b/gi)].map((match) => match[1].toLowerCase());
   if (new Set(mentioned).size > 1) return { error: 'Ask about one group at a time.' };
   const audience = mentioned[0] ?? scope;
@@ -42,7 +37,7 @@ function readQuestion(question, asOf, scope, events) {
   for (const name of names) intentText = intentText.replaceAll(` ${name} `, ' ');
   const kind = classifyIntent(intentText);
   if (!kind) return { error: 'Ask about a start time, a venue or whether the event is going ahead.' };
-  return { event, kind, asOf: date, scope: audience };
+  return { event, kind, asOf: cutoff.date, scope: audience, dateMode: cutoff.mode, relativeWord: cutoff.relativeWord, reference: asOf };
 }
 
 const byVersion = (a, b) => a.effective.localeCompare(b.effective) || a.issued.localeCompare(b.issued);

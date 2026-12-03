@@ -72,7 +72,7 @@ export function explainValue(kind, value) {
   return value;
 }
 
-const clock = /\b(?:(0?[1-9]|1[0-2])(?::([0-5]\d))?\s*([ap])\.?\s*m\b\.?|([01]?\d|2[0-3]):([0-5]\d)\b)/gi;
+const clock = /(?<![\w.])(?:(0?[1-9]|1[0-2])(?:[:.]([0-5]\d))?\s*([ap])\.?\s*m\b\.?|([01]?\d|2[0-3]):([0-5]\d)\b(?!\s*[ap]\.?\s*m\b))/gi;
 
 function extractTime(body) {
   const clocks = [...body.matchAll(clock)];
@@ -90,7 +90,10 @@ function extractVenue(body) {
   const changedTo = [...body.matchAll(/\b(?:to|now in|new venue(?: is)?)\s+/gi)].at(-1);
   const target = changedTo && venues.find((match) => match.index === changedTo.index + changedTo[0].length);
   const venue = (target || (venues.length === 1 ? venues[0] : null))?.[1];
-  return venue?.replace(/^(\S+) (.*)$/, (_, type, label) => `${type[0].toUpperCase()}${type.slice(1).toLowerCase()} ${label.toUpperCase()}`) ?? null;
+  return venue?.replace(/^(\S+) (.*)$/, (_, type, label) => {
+    const code = label.toUpperCase().replace(/^([A-Z]+)-(\d+[A-Z]?)$/, '$1$2');
+    return `${type[0].toUpperCase()}${type.slice(1).toLowerCase()} ${code}`;
+  }) ?? null;
 }
 
 export function extractClaim(kind, body) {
