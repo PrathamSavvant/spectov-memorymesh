@@ -1,11 +1,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { campusNotices, originalCampusNotice, revisedCampusNotice } from '../public/campus-demo.mjs';
+import { campusNotices, originalCampusNotice, revisedCampusNotice, reviewCampusBooking } from '../public/campus-demo.mjs';
 import { events, initialNotices, publishers } from '../public/fixtures.mjs';
 import { examine, importNotice } from '../public/memory.mjs';
 
 const notices = [...initialNotices(), ...campusNotices()];
 const examineNotice = (question, asOf, sourceNotices = notices) => examine({ question, asOf, scope: 'all' }, sourceNotices, events, publishers);
+const examQuestion = 'What date is Allahabad Psychology Paper I?';
+
+function bookingReview(question, cutoff, records = notices) {
+  const { query, memory } = examineNotice(question, cutoff, records);
+  return reviewCampusBooking(query, memory);
+}
 
 const questions = [
   ['What date was Allahabad Psychology Paper I on 17 March 2025?', '2025-03-19', '26 Mar 2025'],
@@ -44,14 +50,60 @@ test('source excerpts and exact PDF pages follow the selected answer', () => {
 });
 
 test('re-importing the original adds a duplicate and preserves the revision', () => {
-  const copy = importNotice(originalCampusNotice, events, publishers, 10);
-  const result = examineNotice('What date is Allahabad Psychology Paper I?', '2025-03-19', [...notices, copy]);
+  const copy = importNotice(originalCampusNotice, events, publishers, notices.length);
+  const result = examineNotice(examQuestion, '2025-03-19', [...notices, copy]);
   assert.equal(result.answer, '6 May 2025');
   assert.deepEqual(result.memory.evidence, ['UOA-2']);
   assert.deepEqual(result.memory.edges, [
     { from: copy.id, type: 'duplicates', to: 'UOA-1' },
     { from: 'UOA-2', type: 'supersedes', to: 'UOA-1' },
   ]);
+  const review = reviewCampusBooking(result.query, result.memory);
+  assert.equal(review.status, 'needs-review');
+  assert.equal(review.booking.bookedDate, '2025-03-26');
+  assert.equal(review.examDate, '2025-05-06');
+  assert.equal(review.source.sourceUrl, revisedCampusNotice.sourceUrl);
+});
+
+test('room booking matches before the revision and needs review starting on its issue date', () => {
+  const before = bookingReview(examQuestion, '2025-03-17');
+  assert.equal(before.status, 'matches');
+  assert.equal(before.booking.bookedDate, '2025-03-26');
+  assert.equal(before.examDate, before.booking.bookedDate);
+  assert.equal(before.source, null);
+
+  const after = bookingReview('What date is Allahabad Psychology Paper I tomorrow?', '2025-03-17');
+  assert.equal(after.status, 'needs-review');
+  assert.equal(after.booking.bookedDate, '2025-03-26');
+  assert.equal(after.examDate, '2025-05-06');
+  assert.equal(after.source.sourceUrl, revisedCampusNotice.sourceUrl);
+});
+
+test('room booking cannot be verified before the first notice or with no exam notices', () => {
+  for (const records of [notices, []]) {
+    const review = bookingReview(examQuestion, '2025-02-14', records);
+    assert.equal(review.status, 'unverified');
+    assert.equal(review.examDate, null);
+    assert.equal(review.source, null);
+    assert.equal(review.booking.bookedDate, '2025-03-26');
+  }
+});
+
+test('equal-authority disagreement leaves the booking unverified even if one date matches it', () => {
+  const competing = importNotice({ ...revisedCampusNotice, body: 'Exam date: 2025-03-26',
+    title: 'Test-only conflicting date', sourceUrl: '', sourceExcerpt: '' }, events, publishers, notices.length);
+  const { query, memory } = examineNotice(examQuestion, '2025-03-19', [...notices, competing]);
+  assert.equal(memory.outcome, 'conflict');
+  const review = reviewCampusBooking(query, memory);
+  assert.equal(review.status, 'unverified');
+  assert.equal(review.examDate, null);
+  assert.equal(review.source, null);
+  assert.equal(review.booking.bookedDate, '2025-03-26');
+});
+
+test('a booking appears only for its linked event and field', () => {
+  assert.equal(bookingReview('Where is Allahabad Psychology Paper I held?', '2025-03-19'), null);
+  assert.equal(bookingReview('What date is Systems Lab?', '2025-03-19'), null);
 });
 
 test('requires a single valid scheduled date and validates supplied source links', () => {

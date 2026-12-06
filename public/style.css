@@ -77,6 +77,14 @@ input, select, textarea { min-width: 0; border: 1px solid #cbd8cc; border-radius
 .baseline { margin-top: 10px; padding-top: 8px; border-top: 1px solid #cddccf; font-size: 11px; color: #40584b; }
 .warning .baseline { border-color: #e7d5ae; }
 .baseline strong { color: var(--ink); }
+.booking-review { margin-top: 13px; }
+.booking-review h2 { font-size: 15px; }
+.review-summary { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin: 7px 0 3px; }
+.review-summary h3 { font-size: 14px; }
+.review-status { font-size: 13px; color: var(--muted); }
+.booking-review[data-status='needs-review'] .review-status { color: var(--amber); }
+.booking-review[data-status='matches'] .review-status { color: var(--green); }
+.booking-review p { color: var(--muted); font-size: 13px; }
 .evidence { margin-top: 20px; }
 .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
 .section-heading h2 { font-size: 15px; letter-spacing: -.012em; }

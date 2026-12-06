@@ -11,6 +11,25 @@ export const campusPublisher = {
 
 const metadata = { event: campusEvent.id, publisher: campusPublisher.id, kind: 'date', scope: 'all' };
 
+const campusRoomBooking = {
+  title: 'Fictional room booking · Seminar Room B',
+  bookedDate: '2025-03-26',
+  dependsOn: { event: campusEvent.id, kind: 'date' },
+};
+
+export function reviewCampusBooking(query, memory) {
+  const { dependsOn, bookedDate } = campusRoomBooking;
+  if (query.event.id !== dependsOn.event || query.kind !== dependsOn.kind) return null;
+
+  const examDate = memory.outcome === 'answer' ? memory.value : null;
+  let status = 'unverified';
+  if (examDate !== null) status = examDate === bookedDate ? 'matches' : 'needs-review';
+  const source = status === 'needs-review'
+    ? memory.rows.find((row) => row.sourceUrl && memory.evidence.includes(row.id))
+    : null;
+  return { booking: campusRoomBooking, examDate, status, source: source ?? null };
+}
+
 export const originalCampusNotice = {
   ...metadata,
   title: 'Original UG examination schedule', issued: '2025-02-15', effective: '2025-02-15',

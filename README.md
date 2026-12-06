@@ -14,9 +14,12 @@ Open `http://127.0.0.1:4173`. The workspace opens on an archived University of A
 
 ### Live demo with university notices
 
-1. **Real notice revision** shows **6 May 2025** for B.A. Part III Psychology Paper I as of 19 March. Select the supporting evidence and open the revision PDF using **Open source document**.
-2. **Original exam date** shows **26 March 2025** as of 17 March, before the revision was issued. The Source document links to the original timetable row.
-3. Return to **Real notice revision**, select **Re-import original notice**, then **Import notice**. The original appears as a duplicate and 6 May remains the answer.
+The university timetables are real. The **Seminar Room B** booking is fictional and explicitly linked to the scheduled date for B.A. Part III Psychology Paper I.
+
+1. Select **Original exam date**. As of 17 March, the exam and booking both show **26 March 2025**. **What needs review?** reports **No review needed**.
+2. Select **Real notice revision**. As of 19 March, the exam is **6 May 2025**. The booking still shows **26 March 2025** and **Needs human review**. Open the linked **Revised UG examination schedule** to see the official change on page 1.
+3. Select **Re-import original notice**, then **Import notice**. The evidence graph marks the new copy as a duplicate. The answer stays **6 May** and the booking stays flagged.
+4. Set **Reference date** to **14 February 2025**, before either timetable was published. The panel says **Booking could not be verified**. It shows the same status when equally authoritative notices disagree.
 
 The archived dates were transcribed from the [15 February 2025 timetable, PDF page 5](https://www.allduniv.ac.in/upload/file_collection/UG%20Main%20Exam.pdf#page=5) and the [18 March 2025 revision, PDF page 1](https://www.allduniv.ac.in/upload/file_collection/Revised%20UG%20Main%20Exam%20schedule,%202024-25_compressed.pdf#page=1). The demo keeps the exam date separate from the publication date. The seeded notices use publication as the start of validity for the published schedule. The cutoff is the date whose published information the user wants to see.
 

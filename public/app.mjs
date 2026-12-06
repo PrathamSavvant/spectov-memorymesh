@@ -1,5 +1,5 @@
 import { asOf, events, examples, initialNotices, publishers } from './fixtures.mjs';
-import { campusEvent, campusNotices, originalCampusNotice } from './campus-demo.mjs';
+import { campusEvent, campusNotices, originalCampusNotice, reviewCampusBooking } from './campus-demo.mjs';
 import { examine, importNotice, KIND_LABELS, SCOPE_LABELS } from './memory.mjs';
 import { explainValue } from './nlp.mjs';
 import { formatDate as dateLabel } from './dates.mjs';
@@ -17,6 +17,7 @@ const answerPanel = $('#answer');
 const graph = $('#graph');
 let notices = loadNotices();
 let openedBenchmark = false;
+let noticePrefill;
 
 function el(tag, className, label) {
   const element = document.createElement(tag);
@@ -35,8 +36,8 @@ function loadNotices() {
   }
 }
 
-function sourceLink(url) {
-  const link = el('a', 'source-link', 'Open source document ↗');
+function sourceLink(url, label = 'Open source document ↗') {
+  const link = el('a', 'source-link', label);
   link.href = url;
   link.target = '_blank';
   link.rel = 'noopener noreferrer';
@@ -69,6 +70,25 @@ function chooseExample(example) {
   dateInput.value = example.date;
   scopeInput.value = 'all';
   ask();
+}
+
+function renderBookingReview(review) {
+  const section = $('#booking-review');
+  section.hidden = !review;
+  if (!review) return;
+
+  const { booking, status, examDate, source } = review;
+  const messages = {
+    matches: 'No review needed',
+    'needs-review': 'Needs human review',
+    unverified: 'Booking could not be verified',
+  };
+  section.dataset.status = status;
+  const result = $('#booking-result');
+  const heading = el('div', 'review-summary');
+  heading.append(el('h3', '', booking.title), el('strong', 'review-status', messages[status]));
+  result.replaceChildren(heading, el('p', '', `Booked for ${dateLabel(booking.bookedDate)} · Exam date: ${examDate ? dateLabel(examDate) : 'Unresolved'}`));
+  if (source) result.append(sourceLink(source.sourceUrl, `${source.title} · ${dateLabel(source.issued)} ↗`));
 }
 
 function renderGraph(query, memory) {
@@ -132,6 +152,7 @@ function renderGraph(query, memory) {
 function ask() {
   highlightExample();
   const result = examine({ question: selectedQuestion.value.trim(), asOf: dateInput.value, scope: scopeInput.value }, notices, events, publishers);
+  renderBookingReview(result.error ? null : reviewCampusBooking(result.query, result.memory));
   if (result.error) {
     answerPanel.className = 'answer neutral';
     answerPanel.replaceChildren(el('p', 'answer-kicker', 'Question needs context'), el('p', 'reason', result.error));
@@ -256,6 +277,7 @@ window.addEventListener('storage', (event) => {
 });
 
 function openNotice(prefill = {}) {
+  noticePrefill = prefill;
   noticeForm.reset();
   $('#notice-error').hidden = true;
   noticeForm.elements.issued.value = dateInput.value || asOf;
@@ -279,11 +301,14 @@ noticeForm.addEventListener('submit', (event) => {
     localStorage.setItem(activeStorage, JSON.stringify(updated.slice(seedNotices.length)));
     notices = updated;
     dialog.close();
-    const name = events.find(({ id }) => id === notice.event).name;
-    const questions = { time: `When does ${name} start?`, date: `What date is ${name}?`, venue: `Where is ${name} held?`, status: `Is ${name} going ahead?` };
-    selectedQuestion.value = questions[notice.kind];
-    dateInput.value = [dateInput.value || asOf, notice.issued, notice.effective].sort().at(-1);
-    scopeInput.value = notice.scope;
+    // Replaying the same record should preserve the cutoff, including one in the question.
+    if (notice.event !== noticePrefill.event || notice.kind !== noticePrefill.kind || notice.scope !== noticePrefill.scope) {
+      const name = events.find(({ id }) => id === notice.event).name;
+      const questions = { time: `When does ${name} start?`, date: `What date is ${name}?`, venue: `Where is ${name} held?`, status: `Is ${name} going ahead?` };
+      selectedQuestion.value = questions[notice.kind];
+      dateInput.value = [dateInput.value || asOf, notice.issued, notice.effective].sort().at(-1);
+      scopeInput.value = notice.scope;
+    }
     showView('workspace');
     ask();
   } catch (error) {
