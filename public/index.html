@@ -17,6 +17,7 @@
       <nav aria-label="Sections">
         <button type="button" data-view="workspace" aria-current="page">Workspace</button>
         <button type="button" data-view="sources">Notice archive</button>
+        <button type="button" data-view="summaries">Summaries</button>
         <button type="button" data-view="benchmark">Benchmark</button>
       </nav>
       <button type="button" class="button primary" id="new-notice"><span aria-hidden="true">＋</span> Add notice</button>
@@ -65,6 +66,18 @@
     <section id="sources" class="view" hidden aria-labelledby="sources-heading">
       <header class="intro"><p class="eyebrow"><span class="signal"></span> Source records</p><h1 id="sources-heading">Notice <em>archive</em></h1><p>Review what was published and when each claim took effect.</p></header>
       <div class="panel archive-panel"><div class="section-heading"><h2>Imported notices</h2><select id="archive-filter" aria-label="Filter notices by event"></select></div><div id="archive"></div></div>
+    </section>
+    <section id="summaries" class="view" hidden aria-labelledby="summary-heading">
+      <header class="intro"><h1 id="summary-heading">Notice summaries</h1><p>Read the key points, dates and actions with excerpts from the source.</p></header>
+      <form id="summary-form" class="panel summary-form">
+        <label>Paste notice text<textarea name="passage" rows="5" maxlength="60000"></textarea></label>
+        <label>Or upload a PDF (up to 12 MB)<input type="file" name="pdf" accept="application/pdf,.pdf"></label>
+        <label>PDF page, optional<input type="number" min="1" step="1" name="page" placeholder="All pages, up to 12"></label>
+        <button class="button primary" type="submit">Summarize</button>
+      </form>
+      <p id="summary-status" role="status"></p>
+      <div id="summary-result" class="summary-result"></div>
+      <div id="summary-source" class="summary-source" aria-live="polite"></div>
     </section>
     <section id="benchmark" class="view" hidden aria-labelledby="benchmark-heading">
       <header class="intro"><p class="eyebrow"><span class="signal"></span> Reproducible evaluation</p><h1 id="benchmark-heading">How the answers <em>compare</em></h1><p>MemoryMesh and two retrieval baselines use the same parsed question and eligible notices.</p></header>

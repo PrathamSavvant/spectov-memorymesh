@@ -3,6 +3,7 @@ import { campusEvent, campusNotices, originalCampusNotice, reviewCampusBooking }
 import { examine, importNotice, KIND_LABELS, SCOPE_LABELS } from './memory.mjs';
 import { explainValue } from './nlp.mjs';
 import { formatDate as dateLabel } from './dates.mjs';
+import { setupSummary } from './summary-ui.mjs';
 
 const $ = (selector) => document.querySelector(selector);
 const activeStorage = 'memorymesh-notices-v1';
@@ -18,6 +19,7 @@ const graph = $('#graph');
 let notices = loadNotices();
 let openedBenchmark = false;
 let noticePrefill;
+const summarizeNotice = setupSummary(showView);
 
 function el(tag, className, label) {
   const element = document.createElement(tag);
@@ -196,6 +198,10 @@ function renderArchive() {
     const noticeCell = tr.insertCell();
     noticeCell.append(el('strong', '', `${row.id} · ${row.title}`), el('small', 'notice-body', row.body));
     if (row.sourceUrl) noticeCell.append(sourceLink(row.sourceUrl));
+    const summarize = el('button', 'button secondary', 'Summarize notice');
+    summarize.type = 'button';
+    summarize.addEventListener('click', () => summarizeNotice(row));
+    noticeCell.append(summarize);
     const event = events.find(({ id }) => id === row.event);
     for (const value of [publishers.find(({ id }) => id === row.publisher).name, event.cohort ?? SCOPE_LABELS[row.scope], dateLabel(row.issued), dateLabel(row.effective)]) {
       tr.insertCell().textContent = value;

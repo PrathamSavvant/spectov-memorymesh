@@ -2,12 +2,29 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { extname, resolve, sep } from 'node:path';
+import { json, readBody } from './lib/http.mjs';
 
 const root = fileURLToPath(new URL('./public/', import.meta.url));
 const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json' };
 const port = Number(process.env.PORT || 4173);
+let readingPdf = false;
 
 createServer(async (request, response) => {
+  const url = new URL(request.url, 'http://localhost');
+  if (url.pathname === '/api/pdf') {
+    if (request.method !== 'POST') return json(response, 405, { error: 'Use a PDF upload.' });
+    if (request.headers['content-type'] !== 'application/pdf') return json(response, 415, { error: 'Choose a PDF file.' });
+    if (readingPdf) return json(response, 429, { error: 'Another PDF is being read. Try again shortly.' });
+    readingPdf = true;
+    try {
+      const { extractPages, maxPdfBytes } = await import('./lib/pdf.mjs');
+      const bytes = await readBody(request, maxPdfBytes);
+      const pages = await extractPages(bytes, url.searchParams.has('page') ? Number(url.searchParams.get('page')) : null);
+      return json(response, 200, { pages });
+    } catch (error) {
+      return json(response, 400, { error: error.name === 'PasswordException' ? 'Unlock the PDF before uploading it.' : error.message });
+    } finally { readingPdf = false; }
+  }
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     response.writeHead(405, { Allow: 'GET, HEAD' }).end('Method not allowed');
     return;

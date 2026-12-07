@@ -113,6 +113,17 @@ input, select, textarea { min-width: 0; border: 1px solid #cbd8cc; border-radius
 .source-link { display: inline-block; margin-top: 5px; color: var(--green); font-size: 12px; text-underline-offset: 2px; }
 .notice-body { white-space: pre-line; overflow-wrap: anywhere; }
 .panel { padding: 17px; }
+.summary-form { display: grid; gap: 12px; max-width: 760px; }
+.summary-form label { display: grid; gap: 4px; font-size: 13px; font-weight: 650; }
+.summary-form :is(input, textarea) { width: 100%; }
+.summary-form button { justify-self: start; }
+#summary-status { margin: 12px 0; color: var(--muted); }
+.summary-result, .summary-source { max-width: 760px; overflow-wrap: anywhere; }
+.summary-result h2 { font-size: 20px; }
+.summary-result article, .summary-source:not(:empty) { padding: 12px 0; border-top: 1px solid var(--line); }
+.summary-result article p { margin: 4px 0 8px; }
+#archive .button { display: block; margin-top: 5px; }
+nav { flex-wrap: wrap; }
 .table-wrap { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; text-align: left; font-size: 13px; }
 th, td { padding: 10px 9px; border-bottom: 1px solid var(--line); vertical-align: top; }

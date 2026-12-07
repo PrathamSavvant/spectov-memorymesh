@@ -4,13 +4,18 @@ MemoryMesh answers questions about scheduled dates, start times, venues, and eve
 
 ## Run it
 
-Requires Node.js 22 or newer. There are no package installs, API keys, or network calls outside the local server.
+Requires Node.js 22.13 or newer. Install the pinned dependencies once. Summaries run locally without an AI service key.
 
 ```sh
+npm ci
 npm start
 ```
 
-Open `http://127.0.0.1:4173`. The workspace opens on an archived University of Allahabad exam revision and also includes fictional examples. Added notices persist in browser storage. To start again with the original examples, use a fresh private browsing session. You can also serve `public/` with any static HTTP host.
+Open `http://127.0.0.1:4173`. The workspace opens on an archived University of Allahabad exam revision and also includes fictional examples. Added notices persist in browser storage. To start again with the original examples, use a fresh private browsing session.
+
+### AI notice and PDF summaries
+
+Open **Summaries** and paste a notice or upload a PDF. **Summarize notice** in the archive uses the saved notice text. The local extractive NLP ranks sentences by TF-IDF centroid similarity and groups source passages by audience, changes and actions. Select a result to highlight the excerpt and, for uploads, open the original page. PDF.js reads text PDFs and Tesseract recognizes English scans locally. For long timetables choose a page. Check OCR dates and table columns against the original before acting.
 
 ### Live demo with university notices
 
