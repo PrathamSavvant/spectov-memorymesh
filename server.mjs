@@ -3,14 +3,19 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { extname, resolve, sep } from 'node:path';
 import { json, readBody } from './lib/http.mjs';
+import { createCalendarApi } from './lib/calendar-api.mjs';
 
 const root = fileURLToPath(new URL('./public/', import.meta.url));
 const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json' };
 const port = Number(process.env.PORT || 4173);
 let readingPdf = false;
+const calendar = createCalendarApi({ port });
 
 createServer(async (request, response) => {
-  const url = new URL(request.url, 'http://localhost');
+  let url;
+  try { url = new URL(request.url, 'http://localhost'); }
+  catch { return json(response, 400, { error: 'Invalid request URL.' }); }
+  if (url.pathname.startsWith('/api/calendar/')) return calendar.handle(request, response, url);
   if (url.pathname === '/api/pdf') {
     if (request.method !== 'POST') return json(response, 405, { error: 'Use a PDF upload.' });
     if (request.headers['content-type'] !== 'application/pdf') return json(response, 415, { error: 'Choose a PDF file.' });

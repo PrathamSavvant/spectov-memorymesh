@@ -17,6 +17,45 @@ Open `http://127.0.0.1:4173`. The workspace opens on an archived University of A
 
 Open **Summaries** and paste a notice or upload a PDF. **Summarize notice** in the archive uses the saved notice text. The local extractive NLP ranks sentences by TF-IDF centroid similarity and groups source passages by audience, changes and actions. Select a result to highlight the excerpt and, for uploads, open the original page. PDF.js reads text PDFs and Tesseract recognizes English scans locally. For long timetables choose a page. Check OCR dates and table columns against the original before acting.
 
+### Course-based Google Calendar sync
+
+Open **Calendar** to preview either course and section without a Google account. To enable live sync on your own machine:
+
+1. In a Google Cloud project, enable the Google Calendar API, configure the OAuth consent screen, and create a **Web application** OAuth client. Add your student account as a test user if the application is in testing.
+2. Register the exact authorized redirect URI `http://127.0.0.1:4173/api/calendar/callback`. Put `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in a local, ignored `.env` file, one `NAME=value` per line. Start the server with `node --env-file=.env server.mjs`. For another origin, set `MEMORYMESH_ORIGIN` and register the matching callback. [Google OAuth web server setup](https://developers.google.com/identity/protocols/oauth2/web-server)
+3. Choose **Connect Google Calendar**, sign in, choose your course, academic term and section, then **Enable sync for this course**. The app requests identity and permission to edit events on calendars you own. It writes all-day events to your primary calendar. The historical Psychology demo includes a real May 2025 date.
+
+The server checks the configured course notices every minute, including while the browser is closed, as long as the server is running. New eligible dates are added, revisions update the same event, and duplicate imports have no effect. Conflicting dates, unknown dates and student-chat claims stay out of sync until resolved. The calendar uses today's date in India independently of the historical **Reference date** in the workspace. Changing courses stops future updates for the old course. Existing Google events stay in place when switching or disconnecting.
+
+**Try a personal notice.** With the Psychology course connected, paste this **fictional example** in Summaries. Its source, term, issue date and activity are explicit. MemoryMesh can sync the form deadline without moving the exam.
+
+```text
+University of Allahabad
+B.A. Part III Psychology 2024–25
+Dated: 18 March 2025
+Psychology exam form is due by 2 May 2025.
+```
+
+Personal uploads affect only the connected student's calendar. For prose or scans with uncertain fields, **Review dates for your calendar** lists dates with source excerpts. Confirm the activity, date, issuing office, scope and publication date. The resolver then handles revisions and disputes automatically. Google receives the event title, date and source attribution. MemoryMesh keeps Google refresh tokens server-side in an encrypted SQLite store under the ignored `.memorymesh-data/` directory. Keep this directory private. Disconnecting removes the local profile and stops synchronization.
+
+**Add a college feed.** Set `MEMORYMESH_COURSE_FEED` to a local JSON file managed by the college. The server rereads it each cycle. Use distinct IDs for each course term and activity. Supply the existing publisher ID and source URL when available. A minimal example:
+
+```json
+{
+  "courses": [{
+    "id": "history-2027-s1", "name": "History · Semester I · 2027",
+    "activities": [{ "id": "history-2027-essay", "name": "History essay", "kind": "deadline" }]
+  }],
+  "notices": [{
+    "event": "history-2027-essay", "publisher": "registrar", "kind": "date", "scope": "all",
+    "title": "History essay submission", "body": "Exam date: 2027-03-15",
+    "issued": "2027-02-01", "effective": "2027-02-01"
+  }]
+}
+```
+
+The feed uses the resolver’s existing `Exam date: YYYY-MM-DD` format for any scheduled date. The activity’s `kind` distinguishes an `exam` from a `deadline`. Append later versions to preserve history. Automated tests use an isolated OAuth provider and Calendar API double, so running them never writes to a personal calendar.
+
 ### Live demo with university notices
 
 The university timetables are real. The **Seminar Room B** booking is fictional and explicitly linked to the scheduled date for B.A. Part III Psychology Paper I.

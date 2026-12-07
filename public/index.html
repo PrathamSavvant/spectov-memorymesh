@@ -18,6 +18,7 @@
         <button type="button" data-view="workspace" aria-current="page">Workspace</button>
         <button type="button" data-view="sources">Notice archive</button>
         <button type="button" data-view="summaries">Summaries</button>
+        <button type="button" data-view="calendar">Calendar</button>
         <button type="button" data-view="benchmark">Benchmark</button>
       </nav>
       <button type="button" class="button primary" id="new-notice"><span aria-hidden="true">＋</span> Add notice</button>
@@ -50,6 +51,7 @@
             <p id="date-help" class="date-help">Used as the cutoff unless your question names another date.</p>
           </form>
           <section id="answer" aria-live="polite" class="answer" aria-label="Answer"></section>
+          <p id="calendar-import-status" role="status"></p>
           <section id="booking-review" class="panel booking-review" aria-labelledby="review-heading" hidden>
             <h2 id="review-heading">What needs review?</h2>
             <div id="booking-result" aria-live="polite"></div>
@@ -78,6 +80,37 @@
       <p id="summary-status" role="status"></p>
       <div id="summary-result" class="summary-result"></div>
       <div id="summary-source" class="summary-source" aria-live="polite"></div>
+      <section id="calendar-review" class="panel summary-form" hidden aria-labelledby="calendar-review-heading">
+        <h2 id="calendar-review-heading">Review dates for your calendar</h2>
+        <p id="review-course"></p>
+        <form id="calendar-date-form" class="summary-form">
+          <label>Dates found in the source<select name="candidate"></select></label>
+          <p id="candidate-excerpt"></p>
+          <label>Course activity<select name="event" required></select></label>
+          <label>Confirmed activity date<input name="date" type="date" required></label>
+          <label>Notice publication date<input name="issued" type="date" required></label>
+          <label>Applies to<select name="scope"><option value="all">Whole course</option><option value="a">Group A</option><option value="b">Group B</option></select></label>
+          <label>Issuing office<select name="publisher" required></select></label>
+          <button class="button primary">Confirm notice date</button>
+        </form>
+        <p id="calendar-date-status" role="status"></p>
+      </section>
+    </section>
+    <section id="calendar" class="view" hidden aria-labelledby="calendar-heading">
+      <header class="intro"><h1 id="calendar-heading">Course calendar</h1><p>Sync confirmed exams and deadlines to your primary Google Calendar. Revisions update the same event.</p></header>
+      <div class="panel summary-form">
+        <p id="calendar-account"></p>
+        <form id="calendar-connect" action="/api/calendar/connect" method="post"><button class="button primary">Connect Google Calendar</button></form>
+        <form id="calendar-profile" class="summary-form">
+          <label>Your course and academic term<select name="course" required></select></label>
+          <label>Your section<select name="scope"><option value="all">Whole course</option><option value="a">Group A</option><option value="b">Group B</option></select></label>
+          <button class="button primary" hidden>Enable sync for this course</button>
+        </form>
+        <p class="date-help">Enabling sync adds this term’s confirmed dates, including past dates, to your primary calendar. Switching courses stops updates for the previous course. Existing events stay in Google.</p>
+        <div id="calendar-events" aria-live="polite"></div>
+        <p id="calendar-status" role="status"></p>
+        <button id="calendar-disconnect" type="button" class="button secondary" hidden>Disconnect Google Calendar</button>
+      </div>
     </section>
     <section id="benchmark" class="view" hidden aria-labelledby="benchmark-heading">
       <header class="intro"><p class="eyebrow"><span class="signal"></span> Reproducible evaluation</p><h1 id="benchmark-heading">How the answers <em>compare</em></h1><p>MemoryMesh and two retrieval baselines use the same parsed question and eligible notices.</p></header>

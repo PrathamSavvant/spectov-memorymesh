@@ -3,3 +3,6 @@ node_modules/
 .memorymesh-build/
 submission/
 *.local.*
+.memorymesh-data/
+.env
+.env.*

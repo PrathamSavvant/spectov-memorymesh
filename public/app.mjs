@@ -4,6 +4,7 @@ import { examine, importNotice, KIND_LABELS, SCOPE_LABELS } from './memory.mjs';
 import { explainValue } from './nlp.mjs';
 import { formatDate as dateLabel } from './dates.mjs';
 import { setupSummary } from './summary-ui.mjs';
+import { setupCalendar } from './calendar-ui.mjs';
 
 const $ = (selector) => document.querySelector(selector);
 const activeStorage = 'memorymesh-notices-v1';
@@ -19,7 +20,8 @@ const graph = $('#graph');
 let notices = loadNotices();
 let openedBenchmark = false;
 let noticePrefill;
-const summarizeNotice = setupSummary(showView);
+const studentCalendar = setupCalendar();
+const summarizeNotice = setupSummary(showView, studentCalendar.reviewSource);
 
 function el(tag, className, label) {
   const element = document.createElement(tag);
@@ -253,6 +255,7 @@ function showView(view) {
     else tab.removeAttribute('aria-current');
   }
   if (view === 'sources') renderArchive();
+  if (view === 'calendar') void studentCalendar.refresh();
   if (view === 'benchmark') void renderBenchmark();
 }
 
@@ -317,6 +320,7 @@ noticeForm.addEventListener('submit', (event) => {
     }
     showView('workspace');
     ask();
+    if (notice.kind === 'date') void studentCalendar.importDate(notice);
   } catch (error) {
     errorLabel.textContent = error.name === 'QuotaExceededError' || error.name === 'SecurityError'
       ? 'This browser could not save the notice. Check local storage permissions or available space.' : error.message;
@@ -325,3 +329,6 @@ noticeForm.addEventListener('submit', (event) => {
 });
 
 chooseExample(examples[0]);
+const entry = new URLSearchParams(location.search);
+if (entry.has('calendar')) showView('calendar');
+else if (['calendar', 'summaries', 'workspace', 'sources', 'benchmark'].includes(entry.get('view'))) showView(entry.get('view'));

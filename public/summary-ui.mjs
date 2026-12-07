@@ -1,6 +1,6 @@
 import { summarizePages } from './summary.mjs';
 
-export function setupSummary(openView) {
+export function setupSummary(openView, reviewSource) {
   const form = document.querySelector('#summary-form');
   const result = document.querySelector('#summary-result');
   const status = document.querySelector('#summary-status');
@@ -14,6 +14,7 @@ export function setupSummary(openView) {
     result.replaceChildren();
     source.replaceChildren();
     status.textContent = '';
+    reviewSource(null);
     form.querySelector('button').disabled = false;
   }
   form.addEventListener('input', reset);
@@ -54,6 +55,7 @@ export function setupSummary(openView) {
       result.append(row);
     }
     status.textContent = pages.some(p => p.scanned) ? 'English OCR was used. Check dates and table rows against the original scan.' : 'Summary ready. Select an excerpt to check its source.';
+    reviewSource({ pages, name, sourceUrl: originalUrl?.startsWith('https:') ? originalUrl : '' });
   }
   form.addEventListener('submit', async event => {
     event.preventDefault();
