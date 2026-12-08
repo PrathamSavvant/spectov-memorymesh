@@ -9,6 +9,11 @@ const fields = {
   scope: { name: 'Audience', color: '#713e86', fill: 'rgba(165,100,191,.18)' },
   courseTerm: { name: 'Course and term', color: '#185d89', fill: 'rgba(64,151,213,.18)' },
   activityKind: { name: 'Activity type', color: '#713e86', fill: 'rgba(165,100,191,.18)' },
+  shift: { name: 'Shift', color: '#713e86', fill: 'rgba(165,100,191,.18)' },
+  program: { name: 'Class', color: '#185d89', fill: 'rgba(64,151,213,.18)' },
+  semester: { name: 'Semester', color: '#185d89', fill: 'rgba(64,151,213,.18)' },
+  discipline: { name: 'Subject', color: '#185d89', fill: 'rgba(64,151,213,.18)' },
+  paperCode: { name: 'Paper code', color: '#185d89', fill: 'rgba(64,151,213,.18)' },
 };
 
 function demoPaperName(text) {
@@ -41,7 +46,8 @@ function drawEvidence(canvas, image, model, row, view) {
     ctx.lineWidth = stroke; ctx.strokeStyle = style.color;
     ctx.strokeRect(x + stroke/2, y + stroke/2, width - stroke, height - stroke);
     if (view === 'table' || view === 'page') {
-      const h = model.headers[key].box;
+      const h = (row.headers || model.headers)[key]?.box;
+      if (!h) continue;
       ctx.save(); ctx.lineWidth = Math.max(1, stroke/2); ctx.setLineDash([7, 5]);
       ctx.strokeRect(h.x + 1, h.y + 1, h.width - 2, h.height - 2); ctx.restore();
     }
@@ -74,7 +80,7 @@ export function setupTimetable() {
     for (const button of result.querySelectorAll('[data-table-view]')) button.setAttribute('aria-pressed', String(button.dataset.tableView === view));
     const detail = view in fields ? `${fields[view].name} cell · ${row.cells[view].text || 'Unreadable'}` :
       'Solid outlines mark the source cells. Dashed outlines mark their column headers.';
-    byId('table-caption').textContent = `Page ${model.page} · Data row ${select.selectedIndex + 1}. ${detail}`;
+    byId('table-caption').textContent = `Page ${model.page} · Data row ${row.sourceRow + 1}. ${detail}`;
     canvas.setAttribute('aria-label', `Highlighted timetable for ${name(row, select.selectedIndex)}`);
   }
   function displayRow() {
@@ -110,11 +116,15 @@ export function setupTimetable() {
       if (!response.ok) throw new Error(data.error || 'Could not read the timetable.');
       const scan = new Image(); scan.src = data.image; await scan.decode();
       if (run !== generation) return;
-      model = data; image = scan; isDemo = !file;
+      const rows = data.rows.flatMap((row, sourceRow) => row.shifts
+        ? row.shifts.map((shift, shiftIndex) => ({ ...shift, sourceRow, shiftIndex }))
+        : [{ ...row, sourceRow }]);
+      model = { ...data, rows }; image = scan; isDemo = !file;
       if (file) uploadUrl = URL.createObjectURL(file);
       byId('table-source-link').href = file ? uploadUrl + '#page=' + data.page : revisedCampusNotice.sourceUrl;
       byId('table-source-name').textContent = file ? file.name : 'University of Allahabad · Revised UG examination schedule';
-      select.replaceChildren(...data.rows.map((row, index) => new Option(`${index + 1}. ${name(row, index)}`, String(index))));
+      select.replaceChildren(...rows.map((row, index) => new Option(
+        [`Row ${row.sourceRow + 1}`, row.cells.shift?.text, name(row, row.sourceRow)].filter(Boolean).join(' · '), String(index))));
       const example = isDemo ? data.rows.findIndex(r => demoPaperName(r.cells.paper.text) === 'B.A. Part III Psychology Paper I') : -1;
       const citedRow = Number(new URLSearchParams(location.search).get('row'));
       select.selectedIndex = isDemo && Number.isInteger(citedRow) && citedRow >= 1 && citedRow <= data.rows.length ? citedRow - 1 : Math.max(0, example);

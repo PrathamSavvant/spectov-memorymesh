@@ -45,7 +45,8 @@ export function setupTableVerification() {
   }
   async function selectRow(model, index) {
     invalidate();
-    selection = { sourceId: model.sourceId, index, oldDate: model.rows[index].oldDate };
+    const row = model.rows[index];
+    selection = { sourceId: model.sourceId, index: row.sourceRow, shiftIndex: row.shiftIndex, oldDate: row.oldDate };
     date.value = model.rows[index].newDate || '';
     const run = version;
     try {

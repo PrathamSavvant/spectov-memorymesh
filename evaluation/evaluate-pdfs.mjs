@@ -5,9 +5,7 @@ import { reviewedTableNotice, syncCourse } from '../lib/calendar.mjs';
 import { defaultCourses } from '../public/course-dates.mjs';
 
 const cases = JSON.parse(await readFile(new URL('./pdf-cases.json', import.meta.url), 'utf8'));
-const courses = [...defaultCourses, { id: 'msu-biotech-iii-2026', name: 'M.Sc. Biotechnology · Semester III · December 2026',
-  activities: [{ id: 'msu-genomics', name: 'Genomics and Proteomics', kind: 'exam' }] }];
-const feed = { courses, notices: [] };
+const feed = { courses: defaultCourses, notices: [] };
 
 // Start every proposal with one existing managed event and record every attempted
 // write. The expected result is only consulted after the production sync returns.
@@ -73,4 +71,4 @@ const report = { documents: documents.size, proposals: results.length, counts, r
 console.table(results.map(({ name, expectedUpdate, writes, outcome }) => ({ name, expected: expectedUpdate || 'hold', writes: writes.length, outcome })));
 console.log(JSON.stringify(counts));
 if (process.argv.includes('--write')) await writeFile(new URL('../public/pdf-benchmark.json', import.meta.url), JSON.stringify(report, null, 2) + '\n');
-if (counts.incorrectWrite) process.exitCode = 1;
+if (counts.incorrectWrite || counts.validHeld) process.exitCode = 1;

@@ -17,6 +17,7 @@ export const publishers = [
   { id: 'coordinator', name: 'Course Coordinator', tier: 2, label: 'Staff' },
   { id: 'student', name: 'Student Group Chat', tier: 1, label: 'Unverified' },
   campusPublisher,
+  { id: 'msu-controller', name: 'Maa Shakumbhari University', tier: 3, label: 'Official' },
 ];
 
 const seeds = [

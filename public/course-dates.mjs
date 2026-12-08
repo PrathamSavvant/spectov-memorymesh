@@ -12,6 +12,9 @@ export const defaultCourses = [
     noticeNames: ['Computer Science Semester III 2026–27'],
     activities: [{ id: 'cs-systems-lab-2026', noticeEvent: 'systems-lab', name: 'Systems Lab', kind: 'exam' },
       { id: 'cs-project-submission-2026', name: 'Project submission', kind: 'deadline' }] },
+  { id: 'msu-biotech-iii-2026', name: 'M.Sc. Biotechnology · Semester III · December 2026',
+    publisher: 'msu-controller',
+    activities: [{ id: 'msu-genomics', name: 'Genomics and Proteomics', kind: 'exam' }] },
 ];
 
 // Offer candidates from all source pages, including dates outside the short summary.

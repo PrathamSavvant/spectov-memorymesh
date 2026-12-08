@@ -29,6 +29,8 @@ For another PDF, choose the file and page, then **Read table**. PDF.js renders t
 
 ### Verify a calendar change
 
+For the two-shift example, upload [the MSU timetable excerpt](evaluation/pdfs/msu-schedule-p3.pdf) in **Timetables**. Select row 1, the afternoon shift, and **Genomics and Proteomics**. Choose the M.Sc. Biotechnology December 2026 enrollment. The paper, class, subject and semester have separate highlights. Both date highlights span the rows covered by the revision from **1 to 9 December 2026**. The calendar citation points to page 3 of the university PDF. The archived excerpt inherits the cover's publication details through a SHA-256 match.
+
 1. Open **Timetables** and scroll to **Verify a calendar change**. Row 4 of the Allahabad PDF supports moving Psychology Paper I from **26 March to 6 May 2025**. The panel shows the source row, course, section, activity type, paper and date checks. Click a cell above it to inspect the scan.
 2. Keep row 4 and choose **Psychology exam form** as the calendar activity. Select **Verify change** to see the activity type and identity mismatches. Switch back to Paper I and select row 5. Its dates belong to Paper II, so the change is blocked. Checking either example works without a Google account.
 3. For a group-specific upload, select the student section in preview. A Group B row can update a Group B student's event only. A signed-in student's saved course, term and section govern the check. **Apply verified change** submits a supported row for resolution and sync.
