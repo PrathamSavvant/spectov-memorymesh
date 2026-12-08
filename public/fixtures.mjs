@@ -37,8 +37,8 @@ export function initialNotices() {
 }
 
 export const examples = [
-  { label: 'Real notice revision', question: `What date is ${campusEvent.name}?`, date: '2025-03-19', detail: 'The University of Allahabad reschedules an exam' },
-  { label: 'Original exam date', question: `What date was ${campusEvent.name}?`, date: '2025-03-17', detail: 'The answer before the revised notice' },
+  { stage: 'after', label: 'Real notice revision', question: `What date is ${campusEvent.name}?`, date: '2025-03-19', detail: 'The University of Allahabad reschedules an exam' },
+  { stage: 'before', label: 'Original exam date', question: `What date was ${campusEvent.name}?`, date: '2025-03-17', detail: 'The answer before the revised notice' },
   { label: 'Stale timetable', question: 'When does Systems Lab start now?', date: asOf, detail: 'A newer official revision and an old reupload' },
   { label: 'Historical answer', question: 'When did Systems Lab start?', date: '2026-11-27', detail: 'The answer before the revision became effective' },
   { label: 'Group exception', question: 'When does Systems Lab start for Group B?', date: asOf, detail: 'A separate schedule for a specific audience' },

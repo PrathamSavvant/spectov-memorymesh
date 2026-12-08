@@ -159,6 +159,18 @@ function renderGraph(query, memory) {
 function ask() {
   highlightExample();
   const result = examine({ question: selectedQuestion.value.trim(), asOf: dateInput.value, scope: scopeInput.value }, notices, events, publishers);
+  const compare = $('#revision-compare');
+  compare.hidden = result.query?.event.id !== campusEvent.id || result.query?.kind !== 'date';
+  if (!compare.hidden) {
+    for (const button of compare.querySelectorAll('button[data-stage]')) {
+      const example = examples.find(item => item.stage === button.dataset.stage);
+      button.setAttribute('aria-pressed', String(result.query.asOf === example.date));
+    }
+    const source = result.memory.rows.find(row => result.memory.evidence.includes(row.id) && row.sourceUrl);
+    const sourceBox = $('#compare-source');
+    sourceBox.replaceChildren();
+    if (result.memory.outcome === 'answer' && source) sourceBox.append(sourceLink(source.sourceUrl, source.title + ' · ' + dateLabel(source.issued) + ' ↗'));
+  }
   renderBookingReview(result.error ? null : reviewCampusBooking(result.query, result.memory));
   if (result.error) {
     answerPanel.className = 'answer neutral';
@@ -269,6 +281,9 @@ for (const example of examples) {
   button.append(el('strong', '', example.label), el('span', '', example.detail));
   button.addEventListener('click', () => chooseExample(example));
   $('#examples').append(button);
+}
+for (const button of document.querySelectorAll('#revision-compare [data-stage]')) {
+  button.addEventListener('click', () => chooseExample(examples.find(item => item.stage === button.dataset.stage)));
 }
 fill(scopeInput, Object.entries(SCOPE_LABELS));
 fill($('#archive-filter'), [['', 'All events'], ...events.map(({ id, name }) => [id, name])]);
