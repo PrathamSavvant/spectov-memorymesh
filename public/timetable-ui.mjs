@@ -116,7 +116,8 @@ export function setupTimetable() {
       byId('table-source-name').textContent = file ? file.name : 'University of Allahabad · Revised UG examination schedule';
       select.replaceChildren(...data.rows.map((row, index) => new Option(`${index + 1}. ${name(row, index)}`, String(index))));
       const example = isDemo ? data.rows.findIndex(r => demoPaperName(r.cells.paper.text) === 'B.A. Part III Psychology Paper I') : -1;
-      select.selectedIndex = Math.max(0, example);
+      const citedRow = Number(new URLSearchParams(location.search).get('row'));
+      select.selectedIndex = isDemo && Number.isInteger(citedRow) && citedRow >= 1 && citedRow <= data.rows.length ? citedRow - 1 : Math.max(0, example);
       status.textContent = `${data.rows.length} revision rows found on page ${data.page} of ${data.totalPages}. Select a cell to zoom in.`;
       result.hidden = false;
       displayRow();

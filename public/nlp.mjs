@@ -58,12 +58,16 @@ export function lexicalRanking(query, documents) {
   })).sort((first, second) => second.score - first.score || first.index - second.index);
 }
 
-export function identifyEvent(query, events) {
+export function matchingEvents(query, events) {
   const sentence = ` ${normalized(query)} `;
-  const matches = events.filter((event) => {
-    const names = [event.name, ...event.aliases].map(normalized);
+  return events.filter((event) => {
+    const names = [event.name, ...(event.aliases || [])].map(normalized);
     return names.some((name) => name && sentence.includes(` ${name} `));
   });
+}
+
+export function identifyEvent(query, events) {
+  const matches = matchingEvents(query, events);
   return matches.length === 1 ? matches[0] : null;
 }
 

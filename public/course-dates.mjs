@@ -1,8 +1,8 @@
-import { campusEvent } from './campus-demo.mjs';
+import { campusEvent, psychologyCourseId } from './campus-demo.mjs';
 import { isDate, resolveQuestionDate } from './dates.mjs';
 
 export const defaultCourses = [
-  { id: 'au-ba-psychology-2024-25', name: 'University of Allahabad · B.A. Part III Psychology · 2024–25',
+  { id: psychologyCourseId, name: 'University of Allahabad · B.A. Part III Psychology · 2024–25',
     noticeNames: ['B.A. Part III Psychology 2024–25', 'B.A. Psychology Part III 2024–25'],
     activities: [
       { id: campusEvent.id, name: 'Psychology Paper I', tableNames: ['Psychology Paper 1', 'Psychology Paper One'], kind: 'exam' },

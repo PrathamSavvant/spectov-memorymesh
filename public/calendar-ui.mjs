@@ -12,7 +12,7 @@ export async function calendarApi(path, payload) {
   return value;
 }
 
-export function setupCalendar() {
+export function setupCalendar(onAccount) {
   const api = calendarApi;
   const byId = id => document.getElementById(id);
   const profile = byId('calendar-profile'), form = byId('calendar-date-form');
@@ -56,6 +56,7 @@ export function setupCalendar() {
   }
   function update(data) {
     account = data;
+    onAccount?.(data);
     ++previewRun;
     byId('calendar-account').textContent = data.signedIn ? 'Connected as ' + data.email
       : data.configured ? 'Connect your student Google account, then select your course.' :

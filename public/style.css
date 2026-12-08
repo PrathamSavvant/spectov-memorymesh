@@ -68,6 +68,11 @@ input, select, textarea { min-width: 0; border: 1px solid #607895; border-radius
 #revision-compare { display: grid; align-content: center; gap: 9px; }
 #revision-compare h2 { font-size: 17px; }
 .revision-controls { display: flex; flex-wrap: wrap; gap: 6px; }
+.filters select { max-width: 100%; }
+.filters label { max-width: 100%; }
+.revision-explanation { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; }
+.revision-explanation p { margin-bottom: 5px; }
+.revision-explanation a { display: block; }
 .revision-controls [aria-pressed=true] { background: var(--accent); color: #102234; border-color: var(--accent); }
 #compare-source:not(:empty) { border-top: 1px solid var(--line); padding-top: 5px; }
 @media (max-width: 900px) { .answer-desk:has(#revision-compare:not([hidden])) { grid-template-columns: minmax(0, 1fr); } }

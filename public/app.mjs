@@ -1,5 +1,6 @@
 import { asOf, events, examples, initialNotices, publishers } from './fixtures.mjs';
-import { campusEvent, campusNotices, originalCampusNotice, reviewCampusBooking } from './campus-demo.mjs';
+import { campusEvent, campusNotices, originalCampusNotice, otherPaperNotices, reviewCampusBooking } from './campus-demo.mjs';
+import { defaultCourses } from './course-dates.mjs';
 import { examine, importNotice, KIND_LABELS, SCOPE_LABELS } from './memory.mjs';
 import { explainValue } from './nlp.mjs';
 import { formatDate as dateLabel } from './dates.mjs';
@@ -10,7 +11,7 @@ import { setupTimetable } from './timetable-ui.mjs';
 const $ = (selector) => document.querySelector(selector);
 const activeStorage = 'memorymesh-notices-v1';
 const fictionalNotices = initialNotices();
-const seedNotices = [...fictionalNotices, ...campusNotices()];
+const seedNotices = [...fictionalNotices, ...campusNotices(), ...otherPaperNotices()];
 const noticeForm = $('#notice-form');
 const dialog = $('#notice-dialog');
 const selectedQuestion = $('#question');
@@ -21,7 +22,17 @@ const graph = $('#graph');
 let notices = loadNotices();
 let openedBenchmark = false;
 let noticePrefill;
-const studentCalendar = setupCalendar();
+const courseSelect = $('#question-course');
+let courses = defaultCourses;
+fill(courseSelect, courses.map(c => [c.id, c.name]));
+const studentCalendar = setupCalendar(data => {
+  const prior = courseSelect.value;
+  courses = data.courses;
+  courseSelect.replaceChildren(...courses.map(c => new Option(c.name, c.id)));
+  courseSelect.value = data.course || prior || courses[0].id;
+  courseSelect.disabled = Boolean(data.signedIn && data.course);
+  if (courseSelect.value !== prior) ask();
+});
 const timetable = setupTimetable();
 const summarizeNotice = setupSummary(showView, studentCalendar.reviewSource);
 
@@ -156,9 +167,10 @@ function renderGraph(query, memory) {
   inspect(rowById.get(memory.evidence[0]) || memory.rows[0]);
 }
 
-function ask() {
+function ask(selection) {
   highlightExample();
-  const result = examine({ question: selectedQuestion.value.trim(), asOf: dateInput.value, scope: scopeInput.value }, notices, events, publishers);
+  const result = examine({ question: selectedQuestion.value.trim(), asOf: dateInput.value, scope: scopeInput.value,
+    course: courses.find(c => c.id === courseSelect.value), selection }, notices, events, publishers);
   const compare = $('#revision-compare');
   compare.hidden = result.query?.event.id !== campusEvent.id || result.query?.kind !== 'date';
   if (!compare.hidden) {
@@ -175,6 +187,16 @@ function ask() {
   if (result.error) {
     answerPanel.className = 'answer neutral';
     answerPanel.replaceChildren(el('p', 'answer-kicker', 'Question needs context'), el('p', 'reason', result.error));
+    if (result.choices) {
+      const list = el('div', 'revision-controls');
+      for (const choice of result.choices) {
+        const button = el('button', 'button secondary', choice.name);
+        button.type = 'button';
+        button.addEventListener('click', () => ask(choice.id));
+        list.append(button);
+      }
+      answerPanel.append(list);
+    }
     $('#evidence').hidden = true;
     return;
   }
@@ -191,6 +213,22 @@ function ask() {
     : query.dateMode === 'explicit' ? ' · Date from your question' : '';
   answerPanel.replaceChildren(heading, el('h2', '', title), el('p', 'reason', reason),
     el('p', 'context', `${query.event.cohort ?? SCOPE_LABELS[query.scope]} · As of ${dateLabel(query.asOf)}${dateExplanation}`), baseline);
+  const revision = result.revision;
+  if (revision?.message) answerPanel.append(el('p', 'reason', revision.message));
+  else if (revision) {
+    const current = revision.current;
+    const detail = el('div', 'revision-explanation');
+    detail.append(el('p', '', `${current.source} revised ${query.event.name} from ${explainValue(query.kind, revision.previous)} to ${explainValue(query.kind, current.value)}.`),
+      el('p', '', revision.reason));
+    if (current.sourceUrl) detail.append(sourceLink(current.sourceUrl, current.revision ?
+      `Official notice · page ${current.revision.page}, ${current.revision.reasonLocation} ↗` : current.title + ' ↗'));
+    if (current.revision) {
+      const rowLink = el('a', 'source-link', `Inspect date cells · page ${current.revision.page}, row ${current.revision.row}`);
+      rowLink.href = '?view=timetable&row=' + current.revision.row;
+      detail.append(rowLink);
+    }
+    answerPanel.append(detail);
+  }
   renderGraph(query, memory);
 }
 
@@ -294,6 +332,11 @@ fill(noticeForm.elements.scope, Object.entries(SCOPE_LABELS));
 
 $('#question-form').addEventListener('submit', (event) => { event.preventDefault(); ask(); });
 scopeInput.addEventListener('change', ask);
+courseSelect.addEventListener('change', () => ask());
+$('#ask-revision').addEventListener('click', () => {
+  selectedQuestion.value = 'Why did my Psychology Paper I exam move?';
+  ask();
+});
 dateInput.addEventListener('change', ask);
 $('#archive-filter').addEventListener('change', renderArchive);
 for (const tab of document.querySelectorAll('nav button')) tab.addEventListener('click', () => showView(tab.dataset.view));
@@ -348,6 +391,7 @@ noticeForm.addEventListener('submit', (event) => {
 });
 
 chooseExample(examples[0]);
+void studentCalendar.refresh();
 const entry = new URLSearchParams(location.search);
 if (entry.has('calendar')) showView('calendar');
 else if (['timetable', 'calendar', 'summaries', 'workspace', 'sources', 'benchmark'].includes(entry.get('view'))) showView(entry.get('view'));

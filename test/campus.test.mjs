@@ -1,12 +1,48 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { campusNotices, originalCampusNotice, revisedCampusNotice, reviewCampusBooking } from '../public/campus-demo.mjs';
+import { campusNotices, otherPaperNotices, originalCampusNotice, revisedCampusNotice, reviewCampusBooking } from '../public/campus-demo.mjs';
+import { defaultCourses } from '../public/course-dates.mjs';
 import { events, initialNotices, publishers } from '../public/fixtures.mjs';
 import { examine, importNotice } from '../public/memory.mjs';
 
 const notices = [...initialNotices(), ...campusNotices()];
 const examineNotice = (question, asOf, sourceNotices = notices) => examine({ question, asOf, scope: 'all' }, sourceNotices, events, publishers);
 const examQuestion = 'What date is Allahabad Psychology Paper I?';
+
+test('course questions clarify the paper and preserve intent, enrollment and cutoff', () => {
+  const records = [...notices, ...otherPaperNotices()];
+  const ask = (question, options = {}) => examine({ question, asOf: '2025-03-19', scope: 'all', course: defaultCourses[0], ...options }, records, events, publishers);
+  const vague = ask('When is my psych exam?');
+  assert.equal(vague.choices.length, 3);
+  assert.deepEqual(vague.choices.map(c => ask('When is my psych exam?', { selection: c.id }).answer),
+    ['6 May 2025', '7 May 2025', '8 May 2025']);
+  assert.equal(ask('When is my psych exam?', { selection: 'wrong-course' }).choices.length, 3);
+  assert.ok(ask('When is my physics paper I?').error);
+  assert.ok(ask('When is my psych paper IV?').error);
+  assert.ok(ask('When is my psychology paper II?', { course: defaultCourses[1] }).error);
+  assert.ok(ask('When are psych Paper I and II?').error);
+  assert.equal(ask('When is my psych paper 2?').answer, '7 May 2025');
+  assert.equal(ask('When is my exam?', { course: defaultCourses[1] }).query.event.id, 'systems-lab');
+  assert.equal(ask('When is the Psychology exam form due?').memory.outcome, 'unknown');
+  const broad = ask('Why did my exam move?');
+  const explanation = ask('Why did my exam move?', { selection: broad.choices[0].id });
+  assert.equal(explanation.revision.previous, '2025-03-26');
+  assert.equal(explanation.revision.current.revision.row, 4);
+  assert.match(explanation.revision.reason, /CUET-PG/);
+  assert.equal(ask('Why did my Psychology Paper I date change?', { asOf: '2025-03-17' }).revision.current, undefined);
+  assert.equal(ask('Why did my Psychology Paper I date change?', { asOf: '2025-01-01' }).revision, null);
+});
+
+test('a later notice cannot borrow an earlier reason or PDF cells', () => {
+  const fresh = importNotice({ ...revisedCampusNotice, issued: '2025-03-19', effective: '2025-03-19',
+    body: 'Exam date: 2025-05-12', sourceUrl: '', sourceExcerpt: '' }, events, publishers, 50);
+  const result = examineNotice('Why did Psychology Paper I move?', '2025-03-20', [...notices, fresh]);
+  assert.equal(result.revision.previous, '2025-05-06');
+  assert.equal(result.revision.current.revision, undefined);
+  assert.match(result.revision.reason, /without giving a reason/);
+  const conflict = { ...fresh, value: '2025-05-13', id: 'different' };
+  assert.equal(examineNotice('Why did Psychology Paper I move?', '2025-03-20', [...notices, fresh, conflict]).revision, null);
+});
 
 function bookingReview(question, cutoff, records = notices) {
   const { query, memory } = examineNotice(question, cutoff, records);

@@ -13,6 +13,10 @@ npm start
 
 Open `http://127.0.0.1:4173`. The workspace opens on an archived University of Allahabad exam revision and also includes fictional examples. Added notices persist in browser storage. To start again with the original examples, use a fresh private browsing session.
 
+### Ask about your course
+
+In **Workspace**, select the Psychology course and ask **When is my psych exam?** Choose Paper I, II or III to see that paper's date. Ask **Why did my Psychology Paper I date change?** to see both dates, the university's stated CUET-PG scheduling overlap, the official paragraph and the highlighted row. Change the cutoff to 17 March 2025 to see what was known before the revision. A connected student's saved course is used automatically. Papers II and III have workspace evidence from the revision and no earlier archived notice in this demo.
+
 ### AI notice and PDF summaries
 
 Open **Summaries** and paste a notice or upload a PDF. **Summarize notice** in the archive uses the saved notice text. The local extractive NLP ranks sentences by TF-IDF centroid similarity and groups source passages by audience, changes and actions. Select a result to highlight the excerpt and, for uploads, open the original page. PDF.js reads text PDFs and Tesseract recognizes English scans locally. For long timetables choose a page. Check OCR dates and table columns against the original before acting.

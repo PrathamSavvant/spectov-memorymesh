@@ -1,9 +1,14 @@
 import { importNotice } from './memory.mjs';
 
-export const campusEvent = {
-  id: 'allahabad-psychology-paper-i', name: 'Allahabad Psychology Paper I', aliases: ['allahabad psychology paper 1'],
+export const psychologyCourseId = 'au-ba-psychology-2024-25';
+export const psychologyPapers = ['I', 'II', 'III'].map((number, index) => ({
+  id: 'allahabad-psychology-paper-' + number.toLowerCase(), name: 'Allahabad Psychology Paper ' + number,
+  aliases: ['Allahabad Psychology Paper ' + (index + 1), 'Psychology Paper ' + number, 'Psychology Paper ' + (index + 1),
+    'psych paper ' + number, 'psych paper ' + (index + 1)],
+  courseId: psychologyCourseId, activityKind: 'exam', subjectNames: ['psych', 'psychology'],
   cohort: 'B.A. Part III, University of Allahabad campus',
-};
+}));
+export const [campusEvent] = psychologyPapers;
 
 export const campusPublisher = {
   id: 'allahabad-controller', name: 'University of Allahabad', tier: 3, label: 'Official',
@@ -50,5 +55,22 @@ export function campusNotices() {
   // Give the archived fixtures their own IDs so earlier user imports keep theirs.
   return [originalCampusNotice, revisedCampusNotice].map((notice, index) => ({
     ...importNotice(notice, [campusEvent], [campusPublisher], index), id: `UOA-${index + 1}`,
+    ...(index === 1 && { revision: revisionCitation(4, '2025-03-26') }),
   }));
+}
+
+// Curated citations from the archived revision. The first paragraph explains the
+// schedule-wide change. Each paper's old and new dates come from its own row.
+function revisionCitation(row, oldDate) {
+  return { page: 1, row, oldDate, reason: 'The university says the original UG timetable overlapped with CUET-PG 2025.',
+    reasonLocation: 'opening paragraph' };
+}
+
+export function otherPaperNotices() {
+  return [['2025-03-27', '2025-05-07', '07.05.2025*'], ['2025-03-28', '2025-05-08', '08.05.2025*']].map(([oldDate, date, excerpt], index) => {
+    const paper = psychologyPapers[index + 1];
+    const notice = importNotice({ ...revisedCampusNotice, event: paper.id, body: paper.name + '\nExam date: ' + date, sourceExcerpt: excerpt },
+      psychologyPapers, [campusPublisher], index);
+    return { ...notice, id: 'UOA-ROW-' + (index + 5), revision: revisionCitation(index + 5, oldDate) };
+  });
 }

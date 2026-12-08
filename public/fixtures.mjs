@@ -1,5 +1,5 @@
 import { importNotice } from './memory.mjs';
-import { campusEvent, campusPublisher } from './campus-demo.mjs';
+import { campusEvent, campusPublisher, psychologyPapers } from './campus-demo.mjs';
 
 export const asOf = '2026-12-02';
 
@@ -8,7 +8,7 @@ export const events = [
   { id: 'design-review', name: 'Design Review', aliases: ['studio review'] },
   { id: 'robotics-workshop', name: 'Robotics Workshop', aliases: ['robotics session'] },
   { id: 'career-briefing', name: 'Career Briefing', aliases: ['career talk'] },
-  campusEvent,
+  ...psychologyPapers,
 ];
 
 export const publishers = [

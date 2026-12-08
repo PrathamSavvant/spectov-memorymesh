@@ -1,4 +1,5 @@
-import { classifyIntent, explainValue, extractClaim, identifyEvent, lexicalRanking, normalized } from './nlp.mjs';
+import { classifyIntent, explainValue, extractClaim, lexicalRanking, normalized } from './nlp.mjs';
+import { describeRevision, resolveQuestionEvent } from './course-questions.mjs';
 import { isDate, resolveQuestionDate } from './dates.mjs';
 export { isDate } from './dates.mjs';
 
@@ -33,22 +34,26 @@ export function importNotice(raw, events, publishers, index) {
   };
 }
 
-function readQuestion(question, asOf, scope, events) {
+function readQuestion(question, asOf, scope, events, course, selection) {
   const cutoff = resolveQuestionDate(question, asOf);
   if (cutoff.error) return cutoff;
   const mentioned = [...String(question).matchAll(/\bgroup\s+([ab])\b/gi)].map((match) => match[1].toLowerCase());
   if (new Set(mentioned).size > 1) return { error: 'Ask about one group at a time.' };
   const audience = mentioned[0] ?? scope;
   if (!Object.hasOwn(SCOPE_LABELS, audience)) return { error: 'Choose a valid audience.' };
-  const event = identifyEvent(question, events);
-  if (!event) return { error: 'Name one event or choose an example question.' };
+  const match = resolveQuestionEvent(question, events, course, selection);
+  if (match.error) return match;
+  const { event } = match;
   if (event.cohort && audience !== 'all') return { error: `The source applies to ${event.cohort}. Set Audience to Whole campus to use the notice’s stated cohort.` };
   const names = [event.name, ...event.aliases].map(normalized).sort((a, b) => b.length - a.length);
   let intentText = ` ${normalized(question)} `;
   for (const name of names) intentText = intentText.replaceAll(` ${name} `, ' ');
-  const kind = classifyIntent(intentText);
+  const explainChange = /\b(?:why|how come|what changed)\b/i.test(question) && /\b(?:change[ds]?|mov(?:e|ed)|reschedul(?:e|ed)|postpon(?:e|ed)|shift(?:ed)?)\b/i.test(question);
+  const scheduling = /\b(?:exam|paper|deadline|submission|date)\b/i.test(question) || course?.activities.some(a => (a.noticeEvent || a.id) === event.id);
+  const wantsDate = scheduling && (explainChange || /\bwhen\b/i.test(question)) && !/\b(?:room|venue|time|hour|starts?|begins?|cancelled|canceled)\b/i.test(question);
+  const kind = wantsDate ? 'date' : classifyIntent(intentText);
   if (!kind) return { error: 'Ask about a date, a start time, a venue or whether the event is going ahead.' };
-  return { event, kind, asOf: cutoff.date, scope: audience, dateMode: cutoff.mode, relativeWord: cutoff.relativeWord, reference: asOf };
+  return { event, kind, explainChange, asOf: cutoff.date, scope: audience, dateMode: cutoff.mode, relativeWord: cutoff.relativeWord, reference: asOf };
 }
 
 const byVersion = (a, b) => a.effective.localeCompare(b.effective) || a.issued.localeCompare(b.issued);
@@ -148,10 +153,10 @@ function baselines(query, question, notices) {
   return { lexical: order[lexical?.index] ?? null, latest: latest ?? null };
 }
 
-export function examine({ question, asOf, scope }, notices, events, publishers) {
-  const query = readQuestion(question, asOf, scope, events);
+export function examine({ question, asOf, scope, course, selection }, notices, events, publishers) {
+  const query = readQuestion(question, asOf, scope, events, course, selection);
   if (query.error) return query;
   const memory = resolveMemory(query, notices, publishers);
-  return { query, memory, baselines: baselines(query, question, notices),
+  return { query, memory, revision: describeRevision(query, memory), baselines: baselines(query, question, notices),
     answer: memory.value === null ? null : explainValue(query.kind, memory.value) };
 }

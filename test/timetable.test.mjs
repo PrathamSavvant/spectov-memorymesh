@@ -4,6 +4,7 @@ import test from 'node:test';
 import { readDate, readTimetable } from '../lib/timetable.mjs';
 import { tableEvidence, verifyChange } from '../lib/calendar-verification.mjs';
 import { defaultCourses } from '../public/course-dates.mjs';
+import { campusNotices, otherPaperNotices } from '../public/campus-demo.mjs';
 
 const source = new URL('../fixtures/allahabad-revised-2025.pdf', import.meta.url);
 
@@ -21,6 +22,13 @@ test('Allahabad page 1 reads the printed dates from six distinct rows and locate
   assert.match(paperI.cells.paper.text, /PSY.*?EDU\s*-\s*[I1]\)/);
   assert.match(paperII.cells.paper.text, /PSY.*?EDU\s*-\s*II\)/);
   assert.match(paperI.cells.revised.text, /\*$/);
+  for (const notice of [...campusNotices(), ...otherPaperNotices()].filter(n => n.revision)) {
+    const row = table.rows[notice.revision.row - 1];
+    assert.equal(notice.revision.page, table.page);
+    assert.equal(notice.revision.oldDate, row.oldDate);
+    assert.equal(notice.value, row.newDate);
+    assert.equal(notice.sourceExcerpt, row.cells.revised.text);
+  }
   // Borders measured independently on the 827 × 1137 source-page rendering.
   // Allow 0.5% of the page for scan deskew and raster rounding.
   for (const [field, left, right] of [['paper', 132, 548], ['old', 548, 624], ['revised', 624, 706]]) {

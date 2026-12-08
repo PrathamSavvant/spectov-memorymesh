@@ -48,6 +48,7 @@
             <div class="filters">
               <label for="as-of">Reference date <input type="date" required id="as-of" name="asOf" aria-describedby="date-help"></label>
               <label for="scope">Audience <select id="scope" name="scope"></select></label>
+              <label for="question-course">Course and term <select id="question-course"></select></label>
             </div>
             <p id="date-help" class="date-help">Used as the cutoff unless your question names another date.</p>
           </form>
@@ -55,6 +56,7 @@
             <section id="answer" aria-live="polite" class="answer" aria-label="Answer"></section>
             <section id="revision-compare" class="panel" hidden aria-labelledby="compare-heading">
               <h2 id="compare-heading">What changed?</h2>
+              <button type="button" id="ask-revision" class="button secondary">Why did the exam move?</button>
               <div class="revision-controls" role="group" aria-label="Compare revision dates">
                 <button type="button" class="button secondary" data-stage="before">Before revision</button>
                 <button type="button" class="button secondary" data-stage="after">After revision</button>
