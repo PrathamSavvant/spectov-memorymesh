@@ -123,6 +123,19 @@
           <canvas id="table-canvas" role="img" aria-describedby="table-caption"></canvas>
           <figcaption id="table-caption"></figcaption>
         </figure>
+        <section class="change-check" aria-labelledby="change-heading">
+          <h3 id="change-heading">Verify a calendar change</h3>
+          <p id="change-account"></p>
+          <form id="change-form" class="table-tools">
+            <label>Student course and term<select name="course" required></select></label>
+            <label>Student section<select name="studentScope"><option value="all">Whole course</option><option value="a">Group A</option><option value="b">Group B</option></select></label>
+            <label>Calendar activity<select name="event" required></select></label>
+            <label>Proposed date<input name="date" type="date" required></label>
+            <button class="button secondary">Verify change</button>
+          </form>
+          <div aria-live="polite"><p id="change-status"></p><ul id="change-checks"></ul></div>
+          <button type="button" id="change-apply" class="button primary" hidden>Apply verified change</button>
+        </section>
       </section>
     </section>
     <section id="calendar" class="view" hidden aria-labelledby="calendar-heading">

@@ -5,7 +5,7 @@ export const defaultCourses = [
   { id: 'au-ba-psychology-2024-25', name: 'University of Allahabad · B.A. Part III Psychology · 2024–25',
     noticeNames: ['B.A. Part III Psychology 2024–25', 'B.A. Psychology Part III 2024–25'],
     activities: [
-      { id: campusEvent.id, name: 'Psychology Paper I', kind: 'exam' },
+      { id: campusEvent.id, name: 'Psychology Paper I', tableNames: ['Psychology Paper 1', 'Psychology Paper One'], kind: 'exam' },
       { id: 'au-psychology-exam-form-2025', name: 'Psychology exam form', kind: 'deadline' },
     ] },
   { id: 'cs-sem3-2026-27', name: 'Computer Science · Semester III · 2026–27 (demo course)',
@@ -28,7 +28,7 @@ export function dateCandidates(pages) {
         const key = JSON.stringify([page, line, value]);
         if (!isDate(value) || seen.has(key)) continue;
         seen.add(key);
-        output.push({ page, date: value, excerpt: line.slice(Math.max(0, match.index - 90), match.index + match[0].length + 90).trim() });
+        output.push({ page, date: value, literal: match[0], statement: line.trim(), excerpt: line.slice(Math.max(0, match.index - 90), match.index + match[0].length + 90).trim() });
       }
     }
   }
@@ -49,7 +49,8 @@ export function courseNoticeDates(pages, course, issuers, catalog = defaultCours
   const published = headers('Published|Issued on|Date of issue|Dated|Date');
   const names = (courseHeaders.length ? courseHeaders : lines).map(normalized);
   const matchedCourses = catalog.filter(c => [c.name, ...(c.noticeNames || [])].some(n => names.includes(normalized(n))));
-  if (courseHeaders.length > 1 || matchedCourses.length !== 1 || matchedCourses[0].id !== course.id ||
+  const otherCourse = catalog.some(c => c.id !== course.id && [c.name, ...(c.noticeNames || [])].some(n => lines.some(l => (' ' + l + ' ').includes(' ' + normalized(n) + ' '))));
+  if (otherCourse || courseHeaders.length > 1 || matchedCourses.length !== 1 || matchedCourses[0].id !== course.id ||
       issuerHeaders.length > 1 || published.length !== 1) return [];
   const issuerNames = issuerHeaders.length ? issuerHeaders.map(normalized) : lines;
   const offices = issuers.filter(p => p.tier >= 2 && issuerNames.includes(normalized(p.name)));
@@ -59,9 +60,12 @@ export function courseNoticeDates(pages, course, issuers, catalog = defaultCours
   const section = headers('Section|Audience');
   if (section.length > 1 || (section.length && !/^(?:group [ab]|whole course|all)$/i.test(section[0]))) return [];
   const body = text.replace(/^\s*(?:section|audience)\s*:.*$/gim, '');
-  if (/\b(?:group|section|batch)\s+\w+\b/i.test(body)) return [];
+  if (/\b(?:groups?|sections?|batches|batch|divisions?|subgroups?)\b/i.test(body)) return [];
   const scope = /^group [ab]$/i.test(section[0] || '') ? section[0].at(-1).toLowerCase() : 'all';
   const result = [];
+  // A heading can change the meaning of every date beneath it, even when
+  // the individual lines only name a paper. Leave those exam claims for review.
+  const restrictedHeading = body.split(/\n/).some(l => !/\d/.test(l) && /\b(deadlines?|forms?|applications?|registrations?|results?|exclud\w*|except|tentative)\b/i.test(l));
   for (const { page, text: passage } of pages) {
     for (const line of passage.split(/\n+/)) {
       // Implicit subgroup qualifiers, tentative dates, or multiple activities require review.
@@ -69,6 +73,7 @@ export function courseNoticeDates(pages, course, issuers, catalog = defaultCours
       const named = course.activities.filter(a => (' ' + normalized(line) + ' ').includes(' ' + normalized(a.name) + ' '));
       if (named.length !== 1 || /^\s*(?:course|publisher|published|issued by)\s*:/i.test(line)) continue;
       const [activity] = named;
+      if (restrictedHeading && activity.kind === 'exam') continue;
       const statement = normalized(line);
       const activityName = normalized(activity.name);
       const at = statement.indexOf(activityName);
@@ -81,11 +86,12 @@ export function courseNoticeDates(pages, course, issuers, catalog = defaultCours
       const mentions = dateCandidates([{ page, text: line }]);
       const paired = mentions.length === 2 && /\b(?:moved|changed|extended|rescheduled|postponed)\s+from\b.+\bto\b/i.test(line);
       if (mentions.length !== 1 && !paired) continue;
+      if (!line.trim().replace(/[.!]$/, '').endsWith(mentions.at(-1).literal)) continue;
       const deadline = /\b(deadline|form|submit|submission|due|last date|register)\b/i.test(line);
       if ((activity.kind === 'deadline') !== deadline) continue;
       if (!paired && !/\b(?:on|scheduled for|held on|due|by|deadline)\b|:\s*\d/i.test(line)) continue;
       result.push({ event: activity.id, publisher: issuer.id, issued: issuedDates[0].date, effective: issuedDates[0].date,
-        scope, date: mentions.at(-1).date, page });
+        scope, date: mentions.at(-1).date, ...(paired && { oldDate: mentions[0].date }), page, excerpt: line.trim() });
     }
   }
   return result;

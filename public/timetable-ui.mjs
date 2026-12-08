@@ -1,10 +1,14 @@
 import { revisedCampusNotice } from './campus-demo.mjs';
 import { formatDate } from './dates.mjs';
+import { setupTableVerification } from './table-verification-ui.mjs';
 
 const fields = {
   paper: { name: 'Paper', color: '#185d89', fill: 'rgba(64,151,213,.18)' },
   old: { name: 'Old date', color: '#8a5204', fill: 'rgba(248,178,57,.25)' },
   revised: { name: 'New date', color: '#086653', fill: 'rgba(59,192,153,.25)' },
+  scope: { name: 'Audience', color: '#713e86', fill: 'rgba(165,100,191,.18)' },
+  courseTerm: { name: 'Course and term', color: '#185d89', fill: 'rgba(64,151,213,.18)' },
+  activityKind: { name: 'Activity type', color: '#713e86', fill: 'rgba(165,100,191,.18)' },
 };
 
 function demoPaperName(text) {
@@ -29,6 +33,7 @@ function drawEvidence(canvas, image, model, row, view) {
   ctx.translate(-region.x, -region.y);
   ctx.drawImage(image, 0, 0, model.width, model.height);
   for (const [key, style] of Object.entries(fields)) {
+    if (!row.cells[key]) continue;
     if (view in fields && view !== key) continue;
     const { x, y, width, height } = row.cells[key].box;
     ctx.fillStyle = style.fill; ctx.fillRect(x, y, width, height);
@@ -47,9 +52,11 @@ export function setupTimetable() {
   const byId = id => document.getElementById(id);
   const form = byId('timetable-form'), result = byId('table-result'), select = byId('table-row');
   const status = byId('table-status'), canvas = byId('table-canvas');
+  const verification = setupTableVerification();
   let model, image, isDemo, uploadUrl, started = false, generation = 0, view;
 
   function reset() {
+    verification.reset();
     generation++;
     model = image = null;
     result.hidden = true;
@@ -66,7 +73,7 @@ export function setupTimetable() {
     drawEvidence(canvas, image, model, row, view);
     for (const button of result.querySelectorAll('[data-table-view]')) button.setAttribute('aria-pressed', String(button.dataset.tableView === view));
     const detail = view in fields ? `${fields[view].name} cell · ${row.cells[view].text || 'Unreadable'}` :
-      'Solid outlines mark the three source cells. Dashed outlines mark their column headers.';
+      'Solid outlines mark the source cells. Dashed outlines mark their column headers.';
     byId('table-caption').textContent = `Page ${model.page} · Data row ${select.selectedIndex + 1}. ${detail}`;
     canvas.setAttribute('aria-label', `Highlighted timetable for ${name(row, select.selectedIndex)}`);
   }
@@ -79,6 +86,7 @@ export function setupTimetable() {
     const host = byId('table-fields');
     host.replaceChildren();
     for (const [key, field] of Object.entries(fields)) {
+      if (!row.cells[key]) continue;
       const button = document.createElement('button'), label = document.createElement('span'), value = document.createElement('strong');
       button.type = 'button'; button.dataset.tableView = key;
       label.textContent = field.name; value.textContent = row.cells[key].text || 'Unreadable';
@@ -86,6 +94,7 @@ export function setupTimetable() {
       button.append(label, value); host.append(button);
     }
     selectView('table');
+    void verification.selectRow(model, select.selectedIndex);
   }
   async function load(file) {
     reset(); started = true;
@@ -122,5 +131,5 @@ export function setupTimetable() {
   byId('table-demo').addEventListener('click', () => { form.reset(); void load(null); });
   select.addEventListener('change', displayRow);
   result.addEventListener('click', e => { const button = e.target.closest('[data-table-view]'); if (button && model) selectView(button.dataset.tableView); });
-  return { open() { if (!started) void load(null); } };
+  return { open() { if (!started) void load(null); else if (model) void verification.selectRow(model, select.selectedIndex); } };
 }

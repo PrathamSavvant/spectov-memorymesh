@@ -9,6 +9,8 @@ import { courseNoticeDates, dateCandidates, defaultCourses } from '../public/cou
 import { publishers } from '../public/fixtures.mjs';
 import { createCalendarApi } from '../lib/calendar-api.mjs';
 import { openCalendarStore } from '../lib/calendar-store.mjs';
+import { officialTable, keepSource } from '../lib/calendar-sources.mjs';
+import { tableEvidence, verifyChange, passageEvidence } from '../lib/calendar-verification.mjs';
 import { loadFeed, coursePlan, reviewedNotice, syncCourse } from '../lib/calendar.mjs';
 
 const [psych, cs] = defaultCourses;
@@ -28,7 +30,9 @@ test('source dates preserve roles, course, issue date and pages, and uncertain s
   assert.deepEqual(parse(plain.replace('Dated:', 'Group B only\nDated:')), []);
   for (const line of ['Psychology Paper I students must submit forms by 6 May 2025.', 'Psychology Paper I may be held on 6 May 2025.',
     'Psychology Paper I for Group B is on 6 May 2025.', 'Psychology Paper I is on 6 May 2025 or 7 May 2025.',
-    'Psychology Paper I results will be announced on 6 May 2025.', 'Review of Psychology Paper I will be held on 6 May 2025.']) {
+    'Psychology Paper I results will be announced on 6 May 2025.', 'Review of Psychology Paper I will be held on 6 May 2025.',
+    'Psychology Paper I is on 6 May 2025 for the evening cohort.', 'Group: B\nPsychology Paper I is on 6 May 2025.',
+    'Exam form submission deadlines\nPsychology Paper I is on 6 May 2025.']) {
     assert.deepEqual(parse(headers + line), []);
   }
   assert.deepEqual(courseNoticeDates([{ page: 3, text, scanned: true }], psych, publishers), []);
@@ -61,7 +65,7 @@ function googleEvents() {
 }
 
 test('revisions patch one owned all-day event; duplicates and conflicts leave it alone', async () => {
-  const feed = loadFeed(), profile = freshProfile(psych), google = googleEvents();
+  const feed = await loadFeed(), profile = freshProfile(psych), google = googleEvents();
   const run = day => syncCourse(profile, feed, day, async () => 'test-access', google.fetcher);
   await run('2025-02-14');
   assert.equal(google.events.size, 0);
@@ -73,9 +77,10 @@ test('revisions patch one owned all-day event; duplicates and conflicts leave it
   assert.equal(google.events.get(id).end.date, '2025-05-07');
   assert.deepEqual(google.events.get(id).reminders, { useDefault: true });
   const original = feed.notices[0];
-  profile.notices.push(reviewedNotice({ ...original, date: original.value }, profile, feed));
+  profile.notices.push(reviewedNotice({ ...original, date: original.value }, profile, feed, original.proof));
   await run('2025-03-19');
-  profile.notices.push(reviewedNotice({ ...original, date: '2025-05-07', issued: '2025-03-18', effective: '2025-03-18' }, profile, feed));
+  const [other] = passageEvidence(pages(headers + 'Psychology Paper I will be held on 7 May 2025.'), profile, feed);
+  profile.notices.push(reviewedNotice({ ...other, title: 'Alternative exam notice' }, profile, feed, other));
   assert.equal(coursePlan(profile, feed, '2025-03-19')[0].status, 'conflict');
   await run('2025-03-19');
   assert.deepEqual(google.writes, ['POST', 'PATCH']);
@@ -83,11 +88,15 @@ test('revisions patch one owned all-day event; duplicates and conflicts leave it
 });
 
 test('course and section restrict candidates; failed writes can retry', async () => {
-  const feed = loadFeed(), profile = freshProfile(cs), google = googleEvents();
+  const feed = await loadFeed(), profile = freshProfile(cs), google = googleEvents();
   const raw = { event: cs.activities[1].id, publisher: 'registrar', scope: 'b', title: 'Project due date',
     date: '2026-12-31', issued: '2026-12-01', effective: '2026-12-01' };
   assert.throws(() => reviewedNotice({ ...raw, event: paper.id }, profile, feed), /enrolled course/);
-  profile.notices.push(reviewedNotice(raw, profile, feed));
+  const [proof] = passageEvidence(pages('Course: ' + cs.name + '\nPublisher: Academic Office\nPublished: 1 December 2026\nAudience: Group B\nProject submission is due by 31 December 2026.'), profile, feed);
+  assert.throws(() => reviewedNotice(raw, profile, feed, proof), /audience/i);
+  profile.scope = 'b';
+  profile.notices.push(reviewedNotice(raw, profile, feed, proof));
+  profile.scope = 'all';
   const run = () => syncCourse(profile, feed, '2026-12-07', async () => 'test-access', google.fetcher);
   await run();
   assert.equal(google.events.size, 0);
@@ -132,16 +141,79 @@ test('OAuth session, private enrollment, background sync, encrypted storage and 
   assert.deepEqual(google.writes, ['POST']);
   day = '2025-03-18'; await service.syncAll();
   assert.deepEqual(google.writes, ['POST', 'PATCH']);
+  const excerpt = 'Psychology exam form is due by 2 May 2025.';
+  const sourceText = headers + excerpt;
   const record = { event: form.id, date: '2025-05-02', publisher: 'allahabad-controller', scope: 'all',
-    issued: day, effective: day, title: 'Form deadline' };
-  assert.equal((await post('notice', { course: psych.id, notices: [record, { ...record, event: 'wrong' }] }, cookie)).status, 400);
+    issued: day, effective: day, title: 'Form deadline', page: 1, excerpt };
+  assert.equal((await post('notice', { course: psych.id, sourceText, notices: [record, { ...record, event: paper.id }] }, cookie)).status, 400);
   assert.equal(store.get('student-1').notices.length, 0);
-  assert.equal((await post('notice', { course: psych.id, notices: [record, record] }, cookie)).status, 200);
+  assert.equal((await post('notice', { course: psych.id, notices: [record], proof: record, verdict: 'supported' }, cookie)).status, 400);
+  const proposal = { sourceId: 'allahabad-revision', index: 3, event: paper.id, oldDate: '2025-03-26', date: '2025-05-06', course: psych.id, studentScope: 'all' };
+  assert.equal((await (await post('verify', proposal)).json()).verdict, 'supported');
+  for (const change of [{ index: 4, oldDate: '2025-03-27', date: '2025-05-07' }, { oldDate: '2025-03-25' }, { date: '2025-05-07' }, { event: form.id }]) {
+    const bad = { ...proposal, ...change, verdict: 'supported' };
+    assert.equal((await (await post('verify', bad, cookie)).json()).verdict, 'contradicted');
+    assert.equal((await post('notice', bad, cookie)).status, 400);
+  }
+  const groupOnly = testTable('Psychology Paper I', 'Group B');
+  const groupProposal = { ...proposal, sourceId: keepSource({ table: groupOnly }), index: 0, studentScope: 'b' };
+  assert.equal((await (await post('verify', groupProposal)).json()).verdict, 'supported');
+  assert.equal((await (await post('verify', groupProposal, cookie)).json()).verdict, 'contradicted');
+  assert.equal((await post('notice', groupProposal, cookie)).status, 400);
+  assert.deepEqual(google.writes, ['POST', 'PATCH']);
+  assert.equal(store.get('student-1').notices.length, 0);
+  assert.equal((await post('notice', { course: psych.id, sourceText, notices: [record, record] }, cookie)).status, 200);
   assert.equal(store.get('student-1').notices.length, 1);
+  assert.equal((await post('notice', proposal, cookie)).status, 200);
+  assert.equal((await post('notice', proposal, cookie)).status, 200);
+  assert.deepEqual(google.writes, ['POST', 'PATCH', 'POST']);
   assert.equal((await (await fetch(base + 'status')).json()).signedIn, false);
   assert.equal(readFileSync(join(dir, 'calendar.sqlite')).includes(Buffer.from('private-test-refresh')), false);
   assert.equal((await post('disconnect', {}, cookie)).status, 200);
   assert.ok(revoked);
   assert.equal(store.get('student-1'), null);
   assert.equal((await post('profile', { course: cs.id, scope: 'a' }, cookie)).status, 401);
+});
+
+function testTable(subject, scope) {
+  const cell = text => ({ text, confidence: 95, box: { x: 0, y: 0, width: 40, height: 20 } });
+  const headers = { paper: cell('Subject'), old: cell('Old Date'), revised: cell('Revised Date'), scope: cell('Section') };
+  return { page: 2, headers, context: psych.noticeNames[0] + '\nUniversity of Allahabad\nDated: 18 March 2025',
+    rows: [{ status: 'moved', cells: { paper: cell(subject), old: cell('26.03.2025'), revised: cell('06.05.2025'), scope: cell(scope) } }] };
+}
+
+test('source role, cohort, both date cells and readability independently gate a revision', async () => {
+  const feed = await loadFeed(), alice = { ...freshProfile(psych), scope: 'a' };
+  const change = { event: paper.id, oldDate: '2025-03-26', date: '2025-05-06' };
+  const verify = (table, index = 0, profile = alice, proposal = change) => verifyChange(proposal, profile, feed, tableEvidence(table, index, feed));
+  assert.equal(verify(await officialTable(), 3).verdict, 'supported');
+  const local = testTable('Psychology Paper I', 'A');
+  assert.equal(verify(local).verdict, 'supported');
+  assert.equal(verify(local, 0, freshProfile(cs)).verdict, 'contradicted');
+  assert.equal(verify(testTable('Psychology Paper I', 'B')).verdict, 'contradicted');
+  assert.equal(verify(testTable('Psychology Paper I', 'Group A and B')).verdict, 'insufficient');
+  assert.equal(verify(testTable('Psychology Paper I', 'C')).verdict, 'insufficient');
+  const deadline = testTable('Psychology exam form', 'A');
+  assert.equal(verify(deadline).verdict, 'contradicted');
+  assert.equal(verify(deadline, 0, alice, { ...change, event: form.id }).verdict, 'supported');
+  local.context += '\nExam form submission deadlines';
+  assert.equal(verify(local).checks.find(c => c.name === 'Activity type').status, 'contradicted');
+  local.context = '';
+  assert.equal(verify(local).verdict, 'insufficient');
+  local.rows[0].status = 'review';
+  assert.equal(verify(local).checks.find(c => c.name === 'Source').status, 'insufficient');
+});
+
+test('background sync holds a legacy claim with no evidence and a revision with an unexpected live date', async () => {
+  const feed = await loadFeed(), profile = freshProfile(psych), google = googleEvents();
+  const run = day => syncCourse(profile, feed, day, async () => 'test-access', google.fetcher);
+  await run('2025-03-17');
+  const [existing] = google.events.values();
+  existing.start.date = '2025-03-27';
+  await assert.rejects(run('2025-03-18'), /highlighted old date/);
+  profile.notices.push({ ...feed.notices[0], proof: undefined, id: 'legacy', issued: '2025-03-19', effective: '2025-03-19', value: '2025-05-12' });
+  assert.equal(coursePlan(profile, feed, '2025-03-19')[0].status, 'unverified');
+  await run('2025-03-19');
+  assert.equal(existing.start.date, '2025-03-27');
+  assert.deepEqual(google.writes, ['POST']);
 });

@@ -142,6 +142,15 @@ nav { flex-wrap: wrap; }
 .table-fields [data-table-view=revised] { border-left: 4px solid #086653; }
 .table-evidence button[aria-pressed=true] { background: var(--mint); }
 .table-figure { margin: 12px 0 0; }
+.change-check { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 16px; }
+.change-check p { margin: 8px 0 12px; }
+.change-check select { max-width: 100%; }
+#change-status { font-weight: 650; }
+#change-checks { padding: 0; list-style: none; display: grid; gap: 6px; }
+#change-checks li { padding: 5px 10px; border-left: 3px solid var(--muted); font-size: 13px; }
+#change-checks li[data-status=supported] { border-color: #16705b; }
+#change-checks li[data-status=contradicted] { border-color: #a24b30; }
+#change-checks strong { display: block; }
 #table-canvas { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); }
 #table-canvas[data-view=page] { max-height: 80vh; width: auto; }
 @media (max-width: 600px) {

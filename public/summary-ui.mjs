@@ -18,7 +18,7 @@ export function setupSummary(openView, reviewSource) {
     form.querySelector('button').disabled = false;
   }
   form.addEventListener('input', reset);
-  function display(pages, name, isPdf, originalUrl) {
+  function display(pages, name, isPdf, originalUrl, sourceId) {
     const points = summarizePages(pages);
     result.replaceChildren();
     const title = document.createElement('h2');
@@ -55,7 +55,7 @@ export function setupSummary(openView, reviewSource) {
       result.append(row);
     }
     status.textContent = pages.some(p => p.scanned) ? 'English OCR was used. Check dates and table rows against the original scan.' : 'Summary ready. Select an excerpt to check its source.';
-    reviewSource({ pages, name, sourceUrl: originalUrl?.startsWith('https:') ? originalUrl : '' });
+    reviewSource({ pages, name, sourceId, sourceUrl: originalUrl?.startsWith('https:') ? originalUrl : '' });
   }
   form.addEventListener('submit', async event => {
     event.preventDefault();
@@ -77,7 +77,7 @@ export function setupSummary(openView, reviewSource) {
       if (run !== generation) return;
       if (!response.ok) throw new Error(data.error || 'The PDF could not be read.');
       sourceUrl = URL.createObjectURL(file);
-      display(data.pages, file.name, true, sourceUrl);
+      display(data.pages, file.name, true, sourceUrl, data.sourceId);
     } catch (error) {
       if (run === generation) status.textContent = error.message;
     } finally {

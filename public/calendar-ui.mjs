@@ -3,7 +3,7 @@ import { publishers } from './fixtures.mjs';
 import { formatDate } from './dates.mjs';
 
 const endpoint = '/api/calendar/';
-async function api(path, payload) {
+export async function calendarApi(path, payload) {
   const response = await fetch(endpoint + path, payload === undefined ? {} : {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
   });
@@ -13,6 +13,7 @@ async function api(path, payload) {
 }
 
 export function setupCalendar() {
+  const api = calendarApi;
   const byId = id => document.getElementById(id);
   const profile = byId('calendar-profile'), form = byId('calendar-date-form');
   const message = byId('calendar-status'), reviewStatus = byId('calendar-date-status');
@@ -27,6 +28,8 @@ export function setupCalendar() {
       const p = document.createElement('p');
       const labels = { unknown: 'Awaiting a date', conflict: 'Conflicting notices · sync held', unverified: 'Unverified · sync held' };
       p.textContent = `${event.title} · ${event.date ? formatDate(event.date) : labels[event.status]}`;
+      if (event.status === 'unverified') p.textContent += '. ' + (event.verification?.checks || [])
+        .filter(check => check.status !== 'supported').map(check => check.detail).join(' ');
       host.append(p);
     }
   }
@@ -98,12 +101,15 @@ export function setupCalendar() {
       if (!records.length) return;
       // Send the whole document together so contradictory rows cannot trigger a partial write.
       const notices = records.map(record => ({ ...record, title: source.name.slice(0, 72) + ' · p. ' + record.page, sourceUrl: source.sourceUrl }));
-      const student = await api('notice', { course: enrollment.id, notices });
+      const student = await api('notice', { ...reference(source), course: enrollment.id, notices });
       if (documentSource === source) {
         update(student);
         reviewStatus.textContent = student.issue || `Processed ${notices.length} course date(s). Disputed dates are held for review.`;
       }
     } catch (error) { if (documentSource === source) reviewStatus.textContent = error.message; }
+  }
+  function reference(source) {
+    return source.sourceId ? { sourceId: source.sourceId } : { sourceText: source.pages[0].text };
   }
   form.elements.candidate.addEventListener('change', showCandidate);
   profile.addEventListener('change', preview);
@@ -116,10 +122,11 @@ export function setupCalendar() {
     event.preventDefault();
     if (!documentSource || !course()) return;
     const fields = Object.fromEntries(new FormData(form));
-    const page = candidates[Number(fields.candidate)]?.page;
+    const candidate = candidates[Number(fields.candidate)];
+    const page = candidate?.page;
     try {
       const label = page ? ' · p. ' + page : '';
-      update(await api('notice', { ...fields, course: course().id, effective: fields.issued,
+      update(await api('notice', { ...fields, ...reference(documentSource), page, excerpt: candidate?.statement, course: course().id, effective: fields.issued,
         title: documentSource.name.slice(0, 90 - label.length) + label, sourceUrl: documentSource.sourceUrl }));
       reviewStatus.textContent = account.issue || 'Date recorded. Eligible course events sync automatically.';
     } catch (error) { reviewStatus.textContent = error.message; }
@@ -133,7 +140,7 @@ export function setupCalendar() {
       const student = await api('status');
       const enrolled = student.courses.find(c => c.id === student.course);
       const activity = enrolled?.activities.find(a => a.id === notice.event || a.noticeEvent === notice.event);
-      if (activity) update(await api('notice', { ...notice, event: activity.id, date: notice.value, course: enrolled.id }));
+      if (activity) update(await api('notice', { ...notice, archive: true, event: activity.id, date: notice.value, course: enrolled.id }));
     } catch (error) {
       message.textContent = 'Notice saved locally. Calendar import needs attention: ' + error.message;
       byId('calendar-import-status').textContent = message.textContent;
