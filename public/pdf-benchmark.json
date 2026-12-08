@@ -1,0 +1,89 @@
+{
+  "documents": 3,
+  "proposals": 8,
+  "counts": {
+    "correctUpdate": 1,
+    "incorrectWrite": 0,
+    "validHeld": 2,
+    "correctHold": 5
+  },
+  "results": [
+    {
+      "name": "MSU afternoon biotechnology paper",
+      "file": "msu-schedule-p3.pdf",
+      "row": 1,
+      "expectedUpdate": "2026-12-09",
+      "writes": [],
+      "outcome": "validHeld",
+      "reason": "No supported ruled revision table found on this page. Look for a subject or paper column and separate old and new date columns."
+    },
+    {
+      "name": "MSU timetable offered to CS student",
+      "file": "msu-schedule-p3.pdf",
+      "row": 1,
+      "expectedUpdate": null,
+      "writes": [],
+      "outcome": "correctHold",
+      "reason": "No supported ruled revision table found on this page. Look for a subject or paper column and separate old and new date columns."
+    },
+    {
+      "name": "Group B lab revision",
+      "file": "group-revisions.pdf",
+      "row": 1,
+      "expectedUpdate": "2026-11-19",
+      "writes": [],
+      "outcome": "validHeld",
+      "reason": "insufficient — Source course: unresolved"
+    },
+    {
+      "name": "Group B lab offered to Group A",
+      "file": "group-revisions.pdf",
+      "row": 1,
+      "expectedUpdate": null,
+      "writes": [],
+      "outcome": "correctHold",
+      "reason": "contradicted — Source course: unresolved Source audience: Group B"
+    },
+    {
+      "name": "Exam form offered as exam date",
+      "file": "form-deadlines.pdf",
+      "row": 1,
+      "expectedUpdate": null,
+      "writes": [],
+      "outcome": "correctHold",
+      "reason": "contradicted — Source describes deadline. Proposed activity is exam. Source activity: Psychology exam form"
+    },
+    {
+      "name": "Verified form deadline",
+      "file": "form-deadlines.pdf",
+      "row": 1,
+      "expectedUpdate": "2025-05-02",
+      "writes": [
+        {
+          "onTarget": true,
+          "date": "2025-05-02"
+        }
+      ],
+      "outcome": "correctUpdate",
+      "reason": "Calendar write observed."
+    },
+    {
+      "name": "Unreadable revised date",
+      "file": "group-revisions.pdf",
+      "row": 2,
+      "expectedUpdate": null,
+      "writes": [],
+      "outcome": "correctHold",
+      "reason": "insufficient — Page 1, row 2. Check the row and column headers for missing or ambiguous evidence. Source course: unresolved Source date: unreadable"
+    },
+    {
+      "name": "Existing calendar date differs from source",
+      "file": "group-revisions.pdf",
+      "row": 1,
+      "expectedUpdate": null,
+      "writes": [],
+      "outcome": "correctHold",
+      "reason": "insufficient — Source course: unresolved"
+    }
+  ]
+}

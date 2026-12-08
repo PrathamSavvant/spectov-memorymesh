@@ -265,14 +265,38 @@ function renderArchive() {
   $('#archive').replaceChildren(wrapper);
 }
 
+function pdfBenchmarkPanel(report) {
+  const panel = el('section', 'panel');
+  const counts = report.counts;
+  const valid = report.results.filter(r => r.expectedUpdate !== null).length;
+  panel.append(el('h2', '', 'PDF to calendar'),
+    el('p', '', `${counts.correctUpdate} of ${valid} valid updates applied · ${counts.validHeld} valid updates held · ${counts.incorrectWrite} cases with an incorrect write`),
+    el('p', 'benchmark-note', `${counts.correctHold} of ${report.proposals - valid} required holds observed. ${report.proposals} proposals from one university timetable and two fictional PDFs. Calendar writes were measured with a simulated Google endpoint.`));
+  const labels = { correctUpdate: 'Updated correctly', validHeld: 'Valid update held', incorrectWrite: 'Incorrect write', correctHold: 'Held correctly' };
+  const { wrapper, body } = table(['Proposal', 'Expected calendar change', 'Observed', 'Evidence']);
+  for (const result of report.results) {
+    const row = body.insertRow();
+    row.insertCell().textContent = result.name;
+    row.insertCell().textContent = result.expectedUpdate ? dateLabel(result.expectedUpdate) : 'Keep existing date';
+    row.insertCell().textContent = labels[result.outcome];
+    row.insertCell().textContent = result.reason;
+  }
+  const details = el('details');
+  details.append(el('summary', '', 'Inspect all PDF decisions'), wrapper);
+  panel.append(details);
+  return panel;
+}
+
 async function renderBenchmark() {
   if (openedBenchmark) return;
   const host = $('#benchmark-data');
   host.textContent = 'Loading the benchmark…';
   try {
-    const response = await fetch('./benchmark.json');
-    if (!response.ok) throw new Error('Benchmark unavailable');
-    const data = await response.json();
+    const [data, pdf] = await Promise.all(['./benchmark.json', './pdf-benchmark.json'].map(async file => {
+      const response = await fetch(file);
+      if (!response.ok) throw new Error('Benchmark unavailable');
+      return response.json();
+    }));
     const metrics = el('div', 'metrics');
     const labels = { mesh: 'MemoryMesh', lexical: 'Top text match', latest: 'Latest publication' };
     for (const [key, label] of Object.entries(labels)) {
@@ -294,7 +318,7 @@ async function renderBenchmark() {
     }
     const panel = el('section', 'panel');
     panel.append(el('h2', '', 'Query results'), el('p', 'benchmark-note', `${data.noticeCount} fictional notices. Warm local processing p95 ${data.latency.p95Ms.toFixed(2)} ms across ${data.latency.samples} runs. Browser rendering is excluded.`), wrapper);
-    host.replaceChildren(metrics, panel);
+    host.replaceChildren(pdfBenchmarkPanel(pdf), metrics, panel);
     openedBenchmark = true;
   } catch {
     host.textContent = 'Could not load the benchmark. Reopen this section to retry.';

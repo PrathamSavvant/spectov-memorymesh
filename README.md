@@ -103,6 +103,8 @@ At query time, a claim is eligible only after both dates have arrived. Later ver
 
 ## Benchmark
 
+**PDF to calendar.** Run `npm run benchmark:pdf` to process three fixed PDFs through the upload reader, OCR, enrollment verifier, resolver and calendar sync. Inspect the eight decisions in **Benchmark → PDF to calendar**. The first run applied one of three valid updates, held the other two and made zero incorrect writes across eight proposals. All five required holds preserved the existing event. The MSU scan uses a merged multi-shift grid the reader could not map. A separate valid lab revision was held because OCR did not establish its course. These results use a simulated Google endpoint and cases labeled before the run. Use `npm run benchmark:pdf -- --write` to regenerate the displayed report. [Evaluation documents and labels](evaluation/README.md)
+
 ```sh
 npm test
 npm run benchmark

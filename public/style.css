@@ -183,6 +183,8 @@ td small { display: block; color: var(--muted); }
 .metric strong { display: block; font-variant-numeric: tabular-nums; font-size: 32px; font-weight: 570; }
 .metric span { color: var(--muted); font-size: 12px; }
 .benchmark-note { color: var(--muted); font-size: 12px; margin: 7px 0 14px; }
+#benchmark-data > .panel:first-child { margin-bottom: 16px; }
+#benchmark-data summary { cursor: pointer; }
 .miss { color: var(--amber); }
 .footer { border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 11px; margin-top: 26px; padding: 13px 0 19px; }
 dialog { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 13px; width: min(92vw, 500px); padding: 0; }

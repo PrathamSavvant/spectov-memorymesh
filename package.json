@@ -9,7 +9,8 @@
   "scripts": {
     "start": "node server.mjs",
     "test": "node --test",
-    "benchmark": "node evaluate.mjs"
+    "benchmark": "node evaluate.mjs",
+    "benchmark:pdf": "node evaluation/evaluate-pdfs.mjs"
   },
   "dependencies": {
     "@napi-rs/canvas": "1.2.1",
