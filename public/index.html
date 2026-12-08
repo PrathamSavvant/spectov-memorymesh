@@ -18,6 +18,7 @@
         <button type="button" data-view="workspace" aria-current="page">Workspace</button>
         <button type="button" data-view="sources">Notice archive</button>
         <button type="button" data-view="summaries">Summaries</button>
+        <button type="button" data-view="timetable">Timetables</button>
         <button type="button" data-view="calendar">Calendar</button>
         <button type="button" data-view="benchmark">Benchmark</button>
       </nav>
@@ -59,6 +60,7 @@
           <section id="evidence" class="evidence" aria-labelledby="evidence-heading" hidden>
             <header class="section-heading"><h2 id="evidence-heading">Evidence graph</h2><span id="evidence-count"></span></header>
             <button type="button" class="button secondary" id="campus-replay" hidden>Re-import original notice</button>
+            <a class="source-link" id="campus-table-link" href="?view=timetable" hidden>Inspect the revision table ↗</a>
             <div class="graph-block" id="graph"></div>
             <div id="graph-detail" aria-live="polite"></div>
           </section>
@@ -94,6 +96,33 @@
           <button class="button primary">Confirm notice date</button>
         </form>
         <p id="calendar-date-status" role="status"></p>
+      </section>
+    </section>
+    <section id="timetable" class="view" hidden aria-labelledby="timetable-heading">
+      <header class="intro"><h1 id="timetable-heading">Timetable reader</h1><p>Inspect the paper and both dates on the original revision table.</p></header>
+      <div class="panel">
+        <form id="timetable-form" class="table-tools">
+          <label>Revision PDF<input type="file" name="pdf" accept="application/pdf,.pdf" required></label>
+          <label>Page<input type="number" name="page" min="1" step="1" value="1" required></label>
+          <button type="submit" class="button primary">Read table</button>
+          <button type="button" class="button secondary" id="table-demo">Use Allahabad example</button>
+        </form>
+        <p role="status" id="table-status"></p>
+      </div>
+      <section class="panel table-evidence" id="table-result" aria-labelledby="table-source-name" hidden>
+        <header class="section-heading"><h2 id="table-source-name"></h2><a id="table-source-link" class="source-link" target="_blank" rel="noopener noreferrer">Open source PDF ↗</a></header>
+        <label class="table-picker">Paper / revision row<select id="table-row"></select></label>
+        <h3 id="table-row-title"></h3>
+        <p id="table-verdict" role="status"></p>
+        <div id="table-fields" class="table-fields" aria-label="Zoom into an evidence cell"></div>
+        <div class="table-tools table-zoom" aria-label="Source view">
+          <button type="button" class="button secondary" data-table-view="table">Show table</button>
+          <button type="button" class="button secondary" data-table-view="page">Show full page</button>
+        </div>
+        <figure class="table-figure">
+          <canvas id="table-canvas" role="img" aria-describedby="table-caption"></canvas>
+          <figcaption id="table-caption"></figcaption>
+        </figure>
       </section>
     </section>
     <section id="calendar" class="view" hidden aria-labelledby="calendar-heading">

@@ -124,6 +124,30 @@ input, select, textarea { min-width: 0; border: 1px solid #cbd8cc; border-radius
 .summary-result article p { margin: 4px 0 8px; }
 #archive .button { display: block; margin-top: 5px; }
 nav { flex-wrap: wrap; }
+.table-tools { display: flex; align-items: end; gap: 10px; flex-wrap: wrap; }
+.table-tools label, .table-picker { display: grid; gap: 4px; font-size: 13px; font-weight: 650; min-width: 0; }
+.table-tools input[type=file] { max-width: 100%; width: 260px; }
+.table-tools input[type=number] { width: 72px; }
+#table-status, #table-verdict, .table-figure figcaption { margin-top: 9px; font-size: 13px; color: var(--muted); }
+.table-evidence { margin-top: 14px; }
+.table-evidence .section-heading { flex-wrap: wrap; }
+.table-picker { margin: 12px 0; }
+.table-picker select { width: 100%; }
+.table-fields { display: grid; grid-template-columns: minmax(0,2fr) repeat(2,minmax(0,1fr)); gap: 8px; margin: 12px 0; }
+.table-fields button { background: var(--white); text-align: left; border: 1px solid var(--line); border-radius: 7px; padding: 8px 10px; overflow-wrap: anywhere; }
+.table-fields button span { display: block; font-size: 12px; margin-bottom: 4px; }
+.table-fields button strong { font-size: 14px; }
+.table-fields [data-table-view=paper] { border-left: 4px solid #185d89; }
+.table-fields [data-table-view=old] { border-left: 4px solid #8a5204; }
+.table-fields [data-table-view=revised] { border-left: 4px solid #086653; }
+.table-evidence button[aria-pressed=true] { background: var(--mint); }
+.table-figure { margin: 12px 0 0; }
+#table-canvas { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); }
+#table-canvas[data-view=page] { max-height: 80vh; width: auto; }
+@media (max-width: 600px) {
+  .table-fields { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .table-fields [data-table-view=paper] { grid-column: 1 / -1; }
+}
 .table-wrap { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; text-align: left; font-size: 13px; }
 th, td { padding: 10px 9px; border-bottom: 1px solid var(--line); vertical-align: top; }

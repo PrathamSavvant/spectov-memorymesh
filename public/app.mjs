@@ -5,6 +5,7 @@ import { explainValue } from './nlp.mjs';
 import { formatDate as dateLabel } from './dates.mjs';
 import { setupSummary } from './summary-ui.mjs';
 import { setupCalendar } from './calendar-ui.mjs';
+import { setupTimetable } from './timetable-ui.mjs';
 
 const $ = (selector) => document.querySelector(selector);
 const activeStorage = 'memorymesh-notices-v1';
@@ -21,6 +22,7 @@ let notices = loadNotices();
 let openedBenchmark = false;
 let noticePrefill;
 const studentCalendar = setupCalendar();
+const timetable = setupTimetable();
 const summarizeNotice = setupSummary(showView, studentCalendar.reviewSource);
 
 function el(tag, className, label) {
@@ -98,6 +100,7 @@ function renderBookingReview(review) {
 function renderGraph(query, memory) {
   $('#evidence').hidden = memory.rows.length === 0;
   $('#campus-replay').hidden = query.event.id !== campusEvent.id || query.kind !== 'date';
+  $('#campus-table-link').hidden = $('#campus-replay').hidden;
   $('#evidence-count').textContent = `${memory.rows.length} ${memory.rows.length === 1 ? 'notice' : 'notices'} · Select to inspect`;
   if (!memory.rows.length) return;
 
@@ -256,6 +259,7 @@ function showView(view) {
   }
   if (view === 'sources') renderArchive();
   if (view === 'calendar') void studentCalendar.refresh();
+  if (view === 'timetable') timetable.open();
   if (view === 'benchmark') void renderBenchmark();
 }
 
@@ -331,4 +335,4 @@ noticeForm.addEventListener('submit', (event) => {
 chooseExample(examples[0]);
 const entry = new URLSearchParams(location.search);
 if (entry.has('calendar')) showView('calendar');
-else if (['calendar', 'summaries', 'workspace', 'sources', 'benchmark'].includes(entry.get('view'))) showView(entry.get('view'));
+else if (['timetable', 'calendar', 'summaries', 'workspace', 'sources', 'benchmark'].includes(entry.get('view'))) showView(entry.get('view'));

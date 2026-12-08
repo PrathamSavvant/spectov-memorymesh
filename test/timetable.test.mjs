@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+import { readDate, readTimetable } from '../lib/timetable.mjs';
+
+const source = new URL('../fixtures/allahabad-revised-2025.pdf', import.meta.url);
+
+test('Allahabad page 1 reads the printed dates from six distinct rows and locates their evidence', async () => {
+  const table = await readTimetable(await readFile(source));
+  assert.equal(table.page, 1);
+  assert.equal(table.totalPages, 7);
+  assert.equal(table.rows.length, 6);
+  assert.deepEqual(table.rows.map(row => [row.oldDate, row.newDate, row.status]), [
+    ['2025-03-19', '2025-04-04', 'moved'], ['2025-03-29', '2025-04-05', 'moved'],
+    ['2025-03-29', '2025-04-20', 'moved'], ['2025-03-26', '2025-05-06', 'moved'],
+    ['2025-03-27', '2025-05-07', 'moved'], ['2025-03-28', '2025-05-08', 'moved'],
+  ]);
+  const [paperI, paperII] = table.rows.slice(3);
+  assert.match(paperI.cells.paper.text, /PSY.*?EDU\s*-\s*[I1]\)/);
+  assert.match(paperII.cells.paper.text, /PSY.*?EDU\s*-\s*II\)/);
+  assert.match(paperI.cells.revised.text, /\*$/);
+  // Borders measured independently on the 827 × 1137 source-page rendering.
+  // Allow 0.5% of the page for scan deskew and raster rounding.
+  for (const [field, left, right] of [['paper', 132, 548], ['old', 548, 624], ['revised', 624, 706]]) {
+    const box = paperI.cells[field].box;
+    assert.ok(Math.abs(box.x / table.width - left / 827) < .005);
+    assert.ok(Math.abs((box.x + box.width) / table.width - right / 827) < .005);
+    assert.ok(Math.abs(box.y / table.height - 695 / 1137) < .005);
+    assert.ok(Math.abs((box.y + box.height) / table.height - 721 / 1137) < .005);
+    assert.equal(table.headers[field].box.x, box.x);
+    assert.equal(paperII.cells[field].box.y, box.y + box.height);
+  }
+});
+
+function revisionPdf(revisedHeader = 'New Date') {
+  // A new, shifted table with reversed date columns and a missing final date.
+  const xs = [54, 166, 350, 468], ys = [520, 486, 452, 418, 384];
+  const content = ['1 w'];
+  for (const x of xs) content.push(`${x} 384 m ${x} 520 l S`);
+  for (const y of ys) content.push(`54 ${y} m 468 ${y} l S`);
+  const rows = [[revisedHeader, 'Subject', 'Old Date'], ['12.09.2027', 'Fieldwork', '31.08.2027'],
+    ['', 'Lab assessment', '01.09.2027'], ['02.09.2027', 'Essay', '02.09.2027']];
+  for (const [r, row] of rows.entries()) for (const [c, text] of row.entries()) {
+    content.push(`BT /F1 13 Tf ${xs[c]+9} ${ys[r]-22} Td (${text}) Tj ET`);
+  }
+  const stream = content.join('\n');
+  const objects = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Count 1 /Kids [3 0 R] >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 540 720] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>',
+    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'];
+  let pdf = '%PDF-1.4\n';
+  const offsets = [];
+  for (const [i, object] of objects.entries()) { offsets.push(pdf.length); pdf += `${i + 1} 0 obj\n${object}\nendobj\n`; }
+  const xref = pdf.length;
+  pdf += 'xref\n0 6\n0000000000 65535 f \n' + offsets.map(v => String(v).padStart(10, '0') + ' 00000 n \n').join('') +
+    `trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+  return Buffer.from(pdf);
+}
+
+test('an uploaded table maps columns by their headers, preserves blanks, and recognizes unchanged dates', async () => {
+  const table = await readTimetable(revisionPdf());
+  const [changed, missing, same] = table.rows;
+  assert.equal(changed.cells.paper.text, 'Fieldwork');
+  assert.equal(changed.oldDate, '2027-08-31');
+  assert.equal(changed.newDate, '2027-09-12');
+  assert.ok(changed.cells.old.box.x > changed.cells.revised.box.x);
+  assert.equal(missing.newDate, null);
+  assert.equal(missing.status, 'review');
+  assert.equal(same.status, 'unchanged');
+});
+
+test('rejects ambiguous headers, impossible dates and nonexistent pages', async () => {
+  await assert.rejects(readTimetable(revisionPdf('Old Date')), /No supported/);
+  await assert.rejects(readTimetable(revisionPdf(), 2), /page from 1 to 1/);
+  for (const text of ['31.02.2025', '06.05.2025 or 07.05.2025', 'O6.05.2025', '']) assert.equal(readDate(text), null);
+});

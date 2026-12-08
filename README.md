@@ -17,6 +17,12 @@ Open `http://127.0.0.1:4173`. The workspace opens on an archived University of A
 
 Open **Summaries** and paste a notice or upload a PDF. **Summarize notice** in the archive uses the saved notice text. The local extractive NLP ranks sentences by TF-IDF centroid similarity and groups source passages by audience, changes and actions. Select a result to highlight the excerpt and, for uploads, open the original page. PDF.js reads text PDFs and Tesseract recognizes English scans locally. For long timetables choose a page. Check OCR dates and table columns against the original before acting.
 
+### Timetable table reader
+
+Open **Timetables**, or choose **Inspect the revision table** from the Allahabad exam evidence. The reader runs on the archived [University of Allahabad revised UG timetable, page 1](https://www.allduniv.ac.in/upload/file_collection/Revised%20UG%20Main%20Exam%20schedule,%202024-25_compressed.pdf#page=1). It selects the fourth data row, where **B.A. Part III Psychology Paper I** moved from **26 March to 6 May 2025**. The same printed subject cell lists the other papers covered by that revision. Select the fifth row to compare Psychology Paper II. Click **Paper**, **Old date**, or **New date** to magnify that source cell, or **Show full page** to inspect the original context and footnote.
+
+For another PDF, choose the file and page, then **Read table**. PDF.js renders the page, the reader corrects slight scan tilt and finds intersecting grid lines, and Tesseract reads the headers and individual cells. The highlights use the detected cell borders on the same rendered scan. The first supported English ruled table on a page must have a subject/paper column and distinct old and new date headers. Numeric dates use day-month-year or ISO order. Unreadable cells stay available for inspection and are marked for review. The reader is read-only.
+
 ### Course-based Google Calendar sync
 
 Open **Calendar** to preview either course and section without a Google account. To enable live sync on your own machine:
