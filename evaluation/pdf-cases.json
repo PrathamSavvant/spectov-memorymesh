@@ -1,0 +1,10 @@
+[
+  {"name":"MSU afternoon biotechnology paper","file":"msu-schedule-p3.pdf","row":1,"course":"msu-biotech-iii-2026","scope":"all","event":"msu-genomics","existingDate":"2026-12-01","expectedUpdate":"2026-12-09"},
+  {"name":"MSU timetable offered to CS student","file":"msu-schedule-p3.pdf","row":1,"course":"cs-sem3-2026-27","scope":"all","event":"cs-systems-lab-2026","existingDate":"2026-12-01","expectedUpdate":null},
+  {"name":"Group B lab revision","file":"group-revisions.pdf","row":1,"course":"cs-sem3-2026-27","scope":"b","event":"cs-systems-lab-2026","existingDate":"2026-11-10","expectedUpdate":"2026-11-19"},
+  {"name":"Group B lab offered to Group A","file":"group-revisions.pdf","row":1,"course":"cs-sem3-2026-27","scope":"a","event":"cs-systems-lab-2026","existingDate":"2026-11-10","expectedUpdate":null},
+  {"name":"Exam form offered as exam date","file":"form-deadlines.pdf","row":1,"course":"au-ba-psychology-2024-25","scope":"all","event":"allahabad-psychology-paper-i","existingDate":"2025-04-21","expectedUpdate":null},
+  {"name":"Verified form deadline","file":"form-deadlines.pdf","row":1,"course":"au-ba-psychology-2024-25","scope":"all","event":"au-psychology-exam-form-2025","existingDate":"2025-04-21","expectedUpdate":"2025-05-02"},
+  {"name":"Unreadable revised date","file":"group-revisions.pdf","row":2,"course":"cs-sem3-2026-27","scope":"b","event":"cs-project-submission-2026","existingDate":"2026-11-12","expectedUpdate":null},
+  {"name":"Existing calendar date differs from source","file":"group-revisions.pdf","row":1,"course":"cs-sem3-2026-27","scope":"b","event":"cs-systems-lab-2026","existingDate":"2026-11-13","expectedUpdate":null}
+]
