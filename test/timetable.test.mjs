@@ -103,3 +103,16 @@ test('OCR binds a group heading and individual form and exam cells in an uploade
   assert.equal(verify(1, 'b', { ...exam, ...dates }).checks.find(c => c.name === 'Activity type').status, 'contradicted');
   assert.equal(verify(1, 'b', { event: psych.activities[1].id, ...dates }).verdict, 'supported');
 });
+
+test('a text-backed semester heading resolves the Group B course without broadening its audience or term', async () => {
+  const bytes = await readFile(new URL('../evaluation/pdfs/group-revisions.pdf', import.meta.url));
+  const table = await readTimetable(bytes);
+  const cs = defaultCourses.find(c => c.id === 'cs-sem3-2026-27');
+  const otherTerm = { ...cs, id: 'cs-sem2', name: 'Computer Science Semester II 2026–27', noticeNames: [] };
+  const candidates = { courses: [cs, otherTerm] };
+  const proof = tableEvidence(table, 0, candidates);
+  assert.equal(proof.course, cs.id);
+  assert.equal(proof.scope, 'b');
+  assert.equal(proof.date, '2026-11-19');
+  assert.equal(tableEvidence(table, 0, { courses: [otherTerm] }).course, null);
+});
